@@ -1,9 +1,8 @@
-# MetroMTY: primera parte para el grupo
+# MetroMTY: punto de partida
 
-Punto de partida: red de Metrorrey representada en un grafo y dibujada en un mapa. **Todavía no calcula rutas.**
+Red de Metrorrey representada en un grafo y dibujada en un mapa. **Todavía no calcula rutas.**
 
-Esta base está generada con IA. Hay que declararla en el apartado 8 de la memoria; los detalles los tiene Luna. Decidamos juntos si la usamos, la rehacemos o preguntamos al profesor.
-
+Esta base está generada con ayuda de la IA. Su uso hay que declararlo en el apartado 8 de la memoria.
 
 ## Cómo ejecutarla
 
