@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetroMTY</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>MetroMTY</h1>
+        <p>Red del Metro de Monterrey</p>
+    </header>
+
+    <div class="main-content">
+        <aside class="sidebar">
+            <h2>Planificar ruta</h2>
+
+            <label for="start-station">Estación de origen</label>
+            <select id="start-station"></select>
+
+            <label for="end-station">Estación de destino</label>
+            <select id="end-station"></select>
+
+            <button disabled>Buscar ruta (pendiente)</button>
+
+            <h2>Líneas</h2>
+            <div id="legend"></div>
+        </aside>
+
+        <main id="map"></main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
