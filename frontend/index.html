@@ -13,27 +13,27 @@
         <p>Red del Metro de Monterrey</p>
     </header>
 
-    <div class="main-content">
-        <aside class="sidebar">
+    <div class="contenido-principal">
+        <aside class="barra-lateral">
             <h2>Planificar ruta</h2>
 
-            <label for="start-station">Estación de origen</label>
-            <select id="start-station"></select>
+            <label for="estacion-origen">Estación de origen</label>
+            <select id="estacion-origen"></select>
 
-            <label for="end-station">Estación de destino</label>
-            <select id="end-station"></select>
+            <label for="estacion-destino">Estación de destino</label>
+            <select id="estacion-destino"></select>
 
-            <button id="swap-btn" type="button">Intercambiar origen y destino</button>
-            <p id="selection-message" class="selection-message" hidden></p>
-            <p class="hint">También puedes elegirlas pulsando una estación del mapa.</p>
+            <button id="boton-intercambiar" type="button">Intercambiar origen y destino</button>
+            <p id="mensaje-seleccion" class="mensaje-seleccion" hidden></p>
+            <p class="pista">También puedes elegirlas pulsando una estación del mapa.</p>
 
             <button disabled>Buscar ruta (pendiente)</button>
 
             <h2>Líneas</h2>
-            <div id="legend"></div>
+            <div id="leyenda"></div>
         </aside>
 
-        <main id="map"></main>
+        <main id="mapa"></main>
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

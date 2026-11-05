@@ -1,133 +1,133 @@
-let map;
-const stationMarkers = {};  // nombre de estación -> marcador del mapa y su estilo base
+let mapa;
+const marcadoresEstaciones = {};  // nombre de estación -> marcador del mapa y su estilo base
 
 document.addEventListener('DOMContentLoaded', async () => {
-    map = L.map('map').setView([25.705, -100.315], 13);
+    mapa = L.map('mapa').setView([25.705, -100.315], 13);
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19
-    }).addTo(map);
+    }).addTo(mapa);
 
-    await Promise.all([loadStations(), loadLines(), loadMetroMap()]);
+    await Promise.all([cargarEstaciones(), cargarLineas(), cargarMapa()]);
 
-    document.getElementById('start-station').addEventListener('change', updateSelection);
-    document.getElementById('end-station').addEventListener('change', updateSelection);
-    document.getElementById('swap-btn').addEventListener('click', swapStations);
+    document.getElementById('estacion-origen').addEventListener('change', actualizarSeleccion);
+    document.getElementById('estacion-destino').addEventListener('change', actualizarSeleccion);
+    document.getElementById('boton-intercambiar').addEventListener('click', intercambiarEstaciones);
 });
 
 // Elegir una estación como origen o destino desde el mapa
-function pickStation(selectId, name) {
-    document.getElementById(selectId).value = name;
-    map.closePopup();
-    updateSelection();
+function elegirEstacion(idDesplegable, nombre) {
+    document.getElementById(idDesplegable).value = nombre;
+    mapa.closePopup();
+    actualizarSeleccion();
 }
 
-function swapStations() {
-    const start = document.getElementById('start-station');
-    const end = document.getElementById('end-station');
-    [start.value, end.value] = [end.value, start.value];
-    updateSelection();
+function intercambiarEstaciones() {
+    const origen = document.getElementById('estacion-origen');
+    const destino = document.getElementById('estacion-destino');
+    [origen.value, destino.value] = [destino.value, origen.value];
+    actualizarSeleccion();
 }
 
 // Resaltar el origen y el destino en el mapa y avisar si son la misma estación
-function updateSelection() {
-    const start = document.getElementById('start-station').value;
-    const end = document.getElementById('end-station').value;
+function actualizarSeleccion() {
+    const origen = document.getElementById('estacion-origen').value;
+    const destino = document.getElementById('estacion-destino').value;
 
-    Object.values(stationMarkers).forEach(({ marker, style }) => marker.setStyle(style));
-    if (start) {
-        stationMarkers[start].marker.setStyle({ fillColor: '#0B2C6B', color: '#ffffff', radius: 10 });
+    Object.values(marcadoresEstaciones).forEach(({ marcador, estilo }) => marcador.setStyle(estilo));
+    if (origen) {
+        marcadoresEstaciones[origen].marcador.setStyle({ fillColor: '#0B2C6B', color: '#ffffff', radius: 10 });
     }
-    if (end) {
-        stationMarkers[end].marker.setStyle({ fillColor: '#D7262E', color: '#ffffff', radius: 10 });
+    if (destino) {
+        marcadoresEstaciones[destino].marcador.setStyle({ fillColor: '#D7262E', color: '#ffffff', radius: 10 });
     }
 
-    const message = document.getElementById('selection-message');
-    message.hidden = !(start && start === end);
-    message.textContent = 'El origen y el destino deben ser estaciones diferentes.';
+    const mensaje = document.getElementById('mensaje-seleccion');
+    mensaje.hidden = !(origen && origen === destino);
+    mensaje.textContent = 'El origen y el destino deben ser estaciones diferentes.';
 }
 
 // Ventana de una estación con los botones para elegirla
-function stationPopup(props) {
-    const popup = document.createElement('div');
-    popup.className = 'station-popup';
+function ventanaEstacion(propiedades) {
+    const ventana = document.createElement('div');
+    ventana.className = 'ventana-estacion';
 
-    const title = document.createElement('strong');
-    title.textContent = props.name;
-    const lines = document.createElement('div');
-    lines.textContent = `Línea ${props.lines.join(' y ')}`;
-    popup.append(title, lines);
+    const titulo = document.createElement('strong');
+    titulo.textContent = propiedades.nombre;
+    const lineas = document.createElement('div');
+    lineas.textContent = `Línea ${propiedades.lineas.join(' y ')}`;
+    ventana.append(titulo, lineas);
 
-    [['Salir de aquí', 'start-station'], ['Ir aquí', 'end-station']].forEach(([label, selectId]) => {
-        const button = document.createElement('button');
-        button.textContent = label;
-        button.addEventListener('click', () => pickStation(selectId, props.name));
-        popup.append(button);
+    [['Salir de aquí', 'estacion-origen'], ['Ir aquí', 'estacion-destino']].forEach(([etiqueta, idDesplegable]) => {
+        const boton = document.createElement('button');
+        boton.textContent = etiqueta;
+        boton.addEventListener('click', () => elegirEstacion(idDesplegable, propiedades.nombre));
+        ventana.append(boton);
     });
-    return popup;
+    return ventana;
 }
 
 // Llenar los desplegables de origen y destino
-async function loadStations() {
-    const response = await fetch('/stations');
-    const data = await response.json();
+async function cargarEstaciones() {
+    const respuesta = await fetch('/estaciones');
+    const datos = await respuesta.json();
 
-    const options = data.stations.map(station => {
-        const lines = station.lines.map(line => `L${line}`).join(' · ');
-        return `<option value="${station.name}">${station.name} (${lines})</option>`;
+    const opciones = datos.estaciones.map(estacion => {
+        const lineas = estacion.lineas.map(linea => `L${linea}`).join(' · ');
+        return `<option value="${estacion.nombre}">${estacion.nombre} (${lineas})</option>`;
     }).join('');
 
-    document.getElementById('start-station').innerHTML = '<option value="">Selecciona origen...</option>' + options;
-    document.getElementById('end-station').innerHTML = '<option value="">Selecciona destino...</option>' + options;
+    document.getElementById('estacion-origen').innerHTML = '<option value="">Selecciona origen...</option>' + opciones;
+    document.getElementById('estacion-destino').innerHTML = '<option value="">Selecciona destino...</option>' + opciones;
 }
 
 // Mostrar la leyenda de líneas
-async function loadLines() {
-    const response = await fetch('/lines');
-    const data = await response.json();
+async function cargarLineas() {
+    const respuesta = await fetch('/lineas');
+    const datos = await respuesta.json();
 
-    document.getElementById('legend').innerHTML = data.lines.map(line => `
-        <div class="legend-item">
-            <span class="legend-swatch" style="background:#${line.color}"></span>
-            <span>Línea ${line.nombre}: ${line.recorrido}</span>
+    document.getElementById('leyenda').innerHTML = datos.lineas.map(linea => `
+        <div class="leyenda-elemento">
+            <span class="leyenda-color" style="background:#${linea.color}"></span>
+            <span>Línea ${linea.nombre}: ${linea.recorrido}</span>
         </div>
     `).join('');
 }
 
 // Dibujar las líneas y, encima, las estaciones
-async function loadMetroMap() {
-    const response = await fetch('/metro-map');
-    const geojson = await response.json();
-    const bounds = [];
+async function cargarMapa() {
+    const respuesta = await fetch('/mapa');
+    const geojson = await respuesta.json();
+    const limites = [];
 
-    geojson.features.filter(f => f.geometry.type === 'LineString').forEach(feature => {
-        const coords = feature.geometry.coordinates.map(c => [c[1], c[0]]);
-        coords.forEach(c => bounds.push(c));
+    geojson.features.filter(elemento => elemento.geometry.type === 'LineString').forEach(elemento => {
+        const coordenadas = elemento.geometry.coordinates.map(c => [c[1], c[0]]);
+        coordenadas.forEach(c => limites.push(c));
 
-        L.polyline(coords, { color: feature.properties.color, weight: 6 })
-            .bindPopup(`<strong>Línea ${feature.properties.name}</strong><br>${feature.properties.route}`)
-            .addTo(map);
+        L.polyline(coordenadas, { color: elemento.properties.color, weight: 6 })
+            .bindPopup(`<strong>Línea ${elemento.properties.nombre}</strong><br>${elemento.properties.recorrido}`)
+            .addTo(mapa);
     });
 
-    geojson.features.filter(f => f.geometry.type === 'Point').forEach(feature => {
-        const [lon, lat] = feature.geometry.coordinates;
-        const props = feature.properties;
+    geojson.features.filter(elemento => elemento.geometry.type === 'Point').forEach(elemento => {
+        const [lon, lat] = elemento.geometry.coordinates;
+        const propiedades = elemento.properties;
 
-        const style = {
-            radius: props.is_transfer ? 8 : 5,
+        const estilo = {
+            radius: propiedades.es_transbordo ? 8 : 5,
             fillColor: '#ffffff',
             fillOpacity: 1,
-            color: props.is_transfer ? '#222222' : props.color,
+            color: propiedades.es_transbordo ? '#222222' : propiedades.color,
             weight: 3
         };
 
-        const marker = L.circleMarker([lat, lon], style)
-            .bindTooltip(props.name)
-            .bindPopup(stationPopup(props))
-            .addTo(map);
-        stationMarkers[props.name] = { marker, style };
+        const marcador = L.circleMarker([lat, lon], estilo)
+            .bindTooltip(propiedades.nombre)
+            .bindPopup(ventanaEstacion(propiedades))
+            .addTo(mapa);
+        marcadoresEstaciones[propiedades.nombre] = { marcador, estilo };
     });
 
-    map.fitBounds(bounds, { padding: [30, 30] });
+    mapa.fitBounds(limites, { padding: [30, 30] });
 }

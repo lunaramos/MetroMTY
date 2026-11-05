@@ -4,6 +4,10 @@ Red de Metrorrey representada en un grafo y dibujada en un mapa. **Todavía no c
 
 Esta base está generada con ayuda de la IA. Su uso hay que declararlo en el apartado 8 de la memoria.
 
+## Convención de idioma
+
+Funciones, variables, comentarios, commits e interfaz van en español. Solo queda en inglés lo que pertenece al lenguaje o a las librerías, y términos técnicos habituales como A\*, `heap` o `GeoJSON`.
+
 ## Cómo ejecutarla
 
 Requiere Python 3.12 o superior. Dentro de `backend/`:

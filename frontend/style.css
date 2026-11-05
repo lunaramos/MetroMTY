@@ -18,13 +18,13 @@ header {
     padding: 1rem 1.5rem;
 }
 
-.main-content {
+.contenido-principal {
     display: flex;
     flex: 1;
     min-height: 0;
 }
 
-.sidebar {
+.barra-lateral {
     width: 340px;
     flex-shrink: 0;
     padding: 1.5rem;
@@ -32,56 +32,56 @@ header {
     background: #F3F0EA;
 }
 
-.sidebar h2 {
+.barra-lateral h2 {
     font-size: 1.1rem;
     color: #0B2C6B;
     margin-bottom: 1rem;
 }
 
-.sidebar label {
+.barra-lateral label {
     display: block;
     font-size: 0.9rem;
     font-weight: 600;
     margin-bottom: 0.35rem;
 }
 
-.sidebar select,
-.sidebar button {
+.barra-lateral select,
+.barra-lateral button {
     width: 100%;
     padding: 0.6rem;
     font-size: 0.95rem;
     margin-bottom: 1rem;
 }
 
-.sidebar button:disabled {
+.barra-lateral button:disabled {
     margin-bottom: 2rem;
 }
 
-.selection-message {
+.mensaje-seleccion {
     color: #a3181f;
     font-size: 0.85rem;
     margin-bottom: 1rem;
 }
 
-.hint {
+.pista {
     color: #6b7280;
     font-size: 0.8rem;
     margin-bottom: 1rem;
 }
 
-.station-popup strong,
-.station-popup div {
+.ventana-estacion strong,
+.ventana-estacion div {
     display: block;
     margin-bottom: 0.4rem;
 }
 
-.station-popup button {
+.ventana-estacion button {
     margin-right: 0.35rem;
     padding: 0.3rem 0.5rem;
     cursor: pointer;
 }
 
-.legend-item {
+.leyenda-elemento {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -89,14 +89,14 @@ header {
     margin-bottom: 0.5rem;
 }
 
-.legend-swatch {
+.leyenda-color {
     flex-shrink: 0;
     width: 22px;
     height: 5px;
     border-radius: 3px;
 }
 
-#map {
+#mapa {
     flex: 1;
 }
 
@@ -105,15 +105,15 @@ header {
         height: auto;
     }
 
-    .main-content {
+    .contenido-principal {
         flex-direction: column;
     }
 
-    .sidebar {
+    .barra-lateral {
         width: 100%;
     }
 
-    #map {
+    #mapa {
         flex: none;
         height: 70vh;
     }

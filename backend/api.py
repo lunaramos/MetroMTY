@@ -12,24 +12,24 @@ app = FastAPI(title="MetroMTY")
 red = cargar_red()
 
 
-@app.get("/stations")
-def get_stations():
+@app.get("/estaciones")
+def obtener_estaciones():
     """Estaciones con las líneas que pasan por cada una"""
     resultado = []
     for nombre in sorted(red["estaciones"]):
         lineas = sorted(red["lineas"][red["andenes"][a]["linea"]]["nombre"] for a in red["estaciones"][nombre])
-        resultado.append({"name": nombre, "lines": lineas})
-    return {"stations": resultado}
+        resultado.append({"nombre": nombre, "lineas": lineas})
+    return {"estaciones": resultado}
 
 
-@app.get("/lines")
-def get_lines():
+@app.get("/lineas")
+def obtener_lineas():
     """Líneas de la red, con su recorrido y color"""
-    return {"lines": list(red["lineas"].values())}
+    return {"lineas": list(red["lineas"].values())}
 
 
-@app.get("/metro-map")
-def get_metro_map():
+@app.get("/mapa")
+def obtener_mapa():
     """Mapa completo de la red en formato GeoJSON"""
     features = []
 
@@ -38,7 +38,7 @@ def get_metro_map():
         features.append({
             "type": "Feature",
             "geometry": {"type": "LineString", "coordinates": [[lon, lat] for lat, lon in puntos]},
-            "properties": {"name": linea["nombre"], "route": linea["recorrido"], "color": "#" + linea["color"]},
+            "properties": {"nombre": linea["nombre"], "recorrido": linea["recorrido"], "color": "#" + linea["color"]},
         })
 
     for nombre, lista in red["estaciones"].items():
@@ -48,9 +48,9 @@ def get_metro_map():
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": [primero["lon"], primero["lat"]]},
             "properties": {
-                "name": nombre,
-                "is_transfer": len(lista) > 1,
-                "lines": [l["nombre"] for l in lineas],
+                "nombre": nombre,
+                "es_transbordo": len(lista) > 1,
+                "lineas": [l["nombre"] for l in lineas],
                 "color": "#" + lineas[0]["color"],
             },
         })
