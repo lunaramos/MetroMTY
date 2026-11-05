@@ -1,4 +1,5 @@
 let map;
+const stationMarkers = {};  // nombre de estación -> marcador del mapa y su estilo base
 
 document.addEventListener('DOMContentLoaded', async () => {
     map = L.map('map').setView([25.705, -100.315], 13);
@@ -9,7 +10,63 @@ document.addEventListener('DOMContentLoaded', async () => {
     }).addTo(map);
 
     await Promise.all([loadStations(), loadLines(), loadMetroMap()]);
+
+    document.getElementById('start-station').addEventListener('change', updateSelection);
+    document.getElementById('end-station').addEventListener('change', updateSelection);
+    document.getElementById('swap-btn').addEventListener('click', swapStations);
 });
+
+// Elegir una estación como origen o destino desde el mapa
+function pickStation(selectId, name) {
+    document.getElementById(selectId).value = name;
+    map.closePopup();
+    updateSelection();
+}
+
+function swapStations() {
+    const start = document.getElementById('start-station');
+    const end = document.getElementById('end-station');
+    [start.value, end.value] = [end.value, start.value];
+    updateSelection();
+}
+
+// Resaltar el origen y el destino en el mapa y avisar si son la misma estación
+function updateSelection() {
+    const start = document.getElementById('start-station').value;
+    const end = document.getElementById('end-station').value;
+
+    Object.values(stationMarkers).forEach(({ marker, style }) => marker.setStyle(style));
+    if (start) {
+        stationMarkers[start].marker.setStyle({ fillColor: '#0B2C6B', color: '#ffffff', radius: 10 });
+    }
+    if (end) {
+        stationMarkers[end].marker.setStyle({ fillColor: '#D7262E', color: '#ffffff', radius: 10 });
+    }
+
+    const message = document.getElementById('selection-message');
+    message.hidden = !(start && start === end);
+    message.textContent = 'El origen y el destino deben ser estaciones diferentes.';
+}
+
+// Ventana de una estación con los botones para elegirla
+function stationPopup(props) {
+    const popup = document.createElement('div');
+    popup.className = 'station-popup';
+
+    const title = document.createElement('strong');
+    title.textContent = props.name;
+    const lines = document.createElement('div');
+    lines.textContent = `Línea ${props.lines.join(' y ')}`;
+    popup.append(title, lines);
+
+    [['Salir de aquí', 'start-station'], ['Ir aquí', 'end-station']].forEach(([label, selectId]) => {
+        const button = document.createElement('button');
+        button.textContent = label;
+        button.addEventListener('click', () => pickStation(selectId, props.name));
+        popup.append(button);
+    });
+    return popup;
+}
 
 // Llenar los desplegables de origen y destino
 async function loadStations() {
@@ -57,16 +114,19 @@ async function loadMetroMap() {
         const [lon, lat] = feature.geometry.coordinates;
         const props = feature.properties;
 
-        L.circleMarker([lat, lon], {
+        const style = {
             radius: props.is_transfer ? 8 : 5,
             fillColor: '#ffffff',
             fillOpacity: 1,
             color: props.is_transfer ? '#222222' : props.color,
             weight: 3
-        })
+        };
+
+        const marker = L.circleMarker([lat, lon], style)
             .bindTooltip(props.name)
-            .bindPopup(`<strong>${props.name}</strong><br>Línea ${props.lines.join(' y ')}`)
+            .bindPopup(stationPopup(props))
             .addTo(map);
+        stationMarkers[props.name] = { marker, style };
     });
 
     map.fitBounds(bounds, { padding: [30, 30] });

@@ -26,7 +26,7 @@ Después se abre `http://localhost:8000`.
 | `backend/red.py` | Carga los CSV y construye el grafo: un nodo por andén, con aristas de vía y de transbordo |
 | `backend/comprobar_red.py` | Compara la red con el plano del enunciado, transcrito a mano, y comprueba que el grafo es conexo |
 | `backend/api.py` | Sirve la red y la interfaz |
-| `frontend/` | Mapa con líneas y estaciones, y desplegables de origen y destino sin funcionalidad |
+| `frontend/` | Mapa con líneas y estaciones, y selección de origen y destino desde los desplegables o el mapa. Todavía no busca rutas |
 
 Las aristas de vía solo tienen la distancia en metros. Las de transbordo no tienen ningún dato. **Ninguna tiene aún un coste.**
 

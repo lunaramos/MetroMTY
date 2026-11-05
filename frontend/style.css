@@ -53,8 +53,32 @@ header {
     margin-bottom: 1rem;
 }
 
-.sidebar button {
+.sidebar button:disabled {
     margin-bottom: 2rem;
+}
+
+.selection-message {
+    color: #a3181f;
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+}
+
+.hint {
+    color: #6b7280;
+    font-size: 0.8rem;
+    margin-bottom: 1rem;
+}
+
+.station-popup strong,
+.station-popup div {
+    display: block;
+    margin-bottom: 0.4rem;
+}
+
+.station-popup button {
+    margin-right: 0.35rem;
+    padding: 0.3rem 0.5rem;
+    cursor: pointer;
 }
 
 .legend-item {
