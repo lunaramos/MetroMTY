@@ -52,3 +52,6 @@ Las aristas de vía solo tienen la distancia en metros. Las de transbordo no tie
 ## Fuentes de los datos (para apartado 7)
 
 Estaciones y trazado: © colaboradores de OpenStreetMap, licencia ODbL, consultados con la API Overpass (relaciones 7890221, 7890220 y 12380644). Los nombres que no coincidían se ajustaron al plano del enunciado; por ejemplo, "Arena Monterrey" pasa a "Parque Fundidora".
+
+El plano del enunciado escribe "Lerdo de Tejeda", pero OpenStreetMap usa "Lerdo de Tejada". En esta aplicación se usa "Lerdo de Tejada".
+

@@ -15,7 +15,7 @@ PLANO = {
            "Félix U. Gómez", "Parque Fundidora", "Y Griega", "Eloy Cavazos", "Lerdo de Tejada",
            "Exposición"],
     "L2": ["Sendero", "Santiago Tapia", "San Nicolás", "Anáhuac", "Universidad", "Niños Héroes",
-           "Regina", "General Anaya", "Cuauhtémoc", "Alameda", "Fundadores", "Padre Mier",
+           "Regina", "General Anaya", "Cuauhtémoc", "Alameda", "Fundadores", "Padre Mier", 
            "General I. Zaragoza"],
     "L3": ["General I. Zaragoza", "Santa Lucía", "Colonia Obrera", "Félix U. Gómez", "Metalúrgicos",
            "Colonia Moderna", "Ruiz Cortines", "Los Ángeles", "Hospital Metropolitano"],
