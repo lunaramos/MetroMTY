@@ -1,187 +1,130 @@
-// Estado de la aplicación
-let mapa;
-let capaRed;        // líneas y estaciones de toda la red
-let capaRuta;       // trazado de la ruta encontrada
-let capaParadas;    // marcadores de la ruta encontrada
-const coloresLinea = {};  // nombre de línea -> color
-const marcadoresEstaciones = [];
+// Tamaño en píxeles de una unidad de la cuadrícula del plano (ver plano.js)
+const UNIDAD = 46;
+const SVG = 'http://www.w3.org/2000/svg';
+
+let lineas = [];                 // líneas con su color y estaciones en orden
+const colorLinea = {};           // nombre de línea ("1", "2", "3") -> color
+const elementosEstacion = {};    // nombre de estación -> grupo <g> del plano
 
 document.addEventListener('DOMContentLoaded', async () => {
-    iniciarMapa();
     ponerHoraActual();
-    await cargarLineas();
-    await cargarEstaciones();
-    await cargarMapa();
+    await Promise.all([cargarLineas(), cargarEstaciones()]);
+    dibujarPlano();
     prepararEventos();
     buscarDesdeUrl();
 });
 
-// Permite abrir una ruta directamente, útil para la demo:
-// ?origen=Central&destino=Colonia%20Obrera&hora=08:00&penalizacion=10
-function buscarDesdeUrl() {
-    const parametros = new URLSearchParams(window.location.search);
-    if (!parametros.get('origen') || !parametros.get('destino')) return;
-
-    document.getElementById('estacion-origen').value = parametros.get('origen');
-    document.getElementById('estacion-destino').value = parametros.get('destino');
-    if (parametros.get('hora')) {
-        document.getElementById('hora-salida').value = parametros.get('hora');
-    }
-    if (parametros.get('penalizacion')) {
-        document.getElementById('penalizacion').value = parametros.get('penalizacion');
-        mostrarPenalizacion();
-    }
-    buscarRuta();
-}
-
-function iniciarMapa() {
-    mapa = L.map('mapa', { zoomControl: false }).setView([25.705, -100.315], 13);
-    L.control.zoom({ position: 'topright' }).addTo(mapa);
-
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 19,
-        className: 'teselas-base'
-    }).addTo(mapa);
-
-    capaRed = L.layerGroup().addTo(mapa);
-    capaRuta = L.layerGroup().addTo(mapa);
-    capaParadas = L.layerGroup().addTo(mapa);
-}
-
-// Escapar texto antes de meterlo en HTML
-function escapar(texto) {
-    const div = document.createElement('div');
-    div.textContent = texto;
-    return div.innerHTML;
-}
-
-// Pastilla de color con el número de línea
-function pastillaLinea(nombre, pequena = false) {
-    const color = coloresLinea[nombre] || '#666';
-    return `<span class="pastilla-linea ${pequena ? 'pequena' : ''}" style="background:${color}">${nombre}</span>`;
-}
+// ---------- Carga de datos ----------
 
 async function cargarLineas() {
-    const datos = await (await fetch('/lineas')).json();
-    datos.lineas.forEach(linea => { coloresLinea[linea.nombre] = '#' + linea.color; });
+    lineas = (await (await fetch('/lineas')).json()).lineas;
+    lineas.forEach(l => { colorLinea[l.nombre] = '#' + l.color; });
 
-    document.getElementById('cabecera-lineas').innerHTML =
-        datos.lineas.map(linea => pastillaLinea(linea.nombre)).join('');
-
-    document.getElementById('leyenda-mapa').innerHTML = datos.lineas.map(linea => `
-        <div class="leyenda-elemento">
-            <span class="leyenda-color" style="background:#${linea.color}"></span>
-            <span>Línea ${linea.nombre} · ${escapar(linea.recorrido)}</span>
-        </div>
-    `).join('') + `
-        <div class="leyenda-elemento">
-            <span class="leyenda-transbordo"></span>
-            <span>Estación de transbordo</span>
-        </div>
-    `;
+    document.getElementById('leyenda').innerHTML = lineas.map(l => `
+        <span><i style="background:#${l.color}"></i>Línea ${l.nombre}</span>
+    `).join('') + '<span><i class="leyenda-transbordo"></i>Transbordo</span>';
 }
 
 async function cargarEstaciones() {
-    try {
-        const datos = await (await fetch('/estaciones')).json();
-        const opciones = datos.estaciones.map(estacion => {
-            const lineas = estacion.lineas.map(l => `L${l}`).join(' · ');
-            return `<option value="${escapar(estacion.nombre)}">${escapar(estacion.nombre)}  (${lineas})</option>`;
-        }).join('');
-
-        document.getElementById('estacion-origen').innerHTML = '<option value="">Estación de origen...</option>' + opciones;
-        document.getElementById('estacion-destino').innerHTML = '<option value="">Estación de destino...</option>' + opciones;
-    } catch (error) {
-        mostrarError('No se pudo conectar con el servidor. Comprueba que api.py está en marcha.');
-    }
+    const { estaciones } = await (await fetch('/estaciones')).json();
+    const opciones = estaciones.map(e => `<option value="${escapar(e.nombre)}">${escapar(e.nombre)}</option>`).join('');
+    document.getElementById('estacion-origen').innerHTML = '<option value="">Origen</option>' + opciones;
+    document.getElementById('estacion-destino').innerHTML = '<option value="">Destino</option>' + opciones;
 }
 
-// Dibujar todas las líneas y, encima, las estaciones
-async function cargarMapa() {
-    const geojson = await (await fetch('/mapa')).json();
-    const limites = [];
+// ---------- Plano esquemático ----------
 
-    geojson.features.filter(e => e.geometry.type === 'LineString').forEach(elemento => {
-        const coordenadas = elemento.geometry.coordinates.map(c => [c[1], c[0]]);
-        coordenadas.forEach(c => limites.push(c));
-        const p = elemento.properties;
+function crear(etiqueta, atributos = {}, padre = null) {
+    const elemento = document.createElementNS(SVG, etiqueta);
+    Object.entries(atributos).forEach(([k, v]) => elemento.setAttribute(k, v));
+    if (padre) padre.append(elemento);
+    return elemento;
+}
 
-        L.polyline(coordenadas, { color: '#ffffff', weight: 10, opacity: 0.9 }).addTo(capaRed);
-        L.polyline(coordenadas, { color: p.color, weight: 6, opacity: 1 })
-            .bindPopup(`<strong>Línea ${p.nombre}</strong><br><small>${escapar(p.recorrido)}</small>`)
-            .addTo(capaRed);
+function punto(nombre) {
+    const [x, y] = PLANO[nombre];
+    return [x * UNIDAD, y * UNIDAD];
+}
+
+function trazo(nombres) {
+    return nombres.map((n, i) => `${i ? 'L' : 'M'}${punto(n).join(' ')}`).join(' ');
+}
+
+function dibujarPlano() {
+    const plano = document.getElementById('plano');
+    const xs = Object.values(PLANO).map(p => p[0] * UNIDAD);
+    const ys = Object.values(PLANO).map(p => p[1] * UNIDAD);
+    const margen = UNIDAD * 1.6;
+    const minX = Math.min(...xs) - margen, minY = Math.min(...ys) - margen;
+    plano.setAttribute('viewBox', `${minX} ${minY} ${Math.max(...xs) - minX + margen * 2.2} ${Math.max(...ys) - minY + margen}`);
+
+    const capaLineas = crear('g', { class: 'capa-lineas' }, plano);
+    crear('g', { id: 'capa-ruta' }, plano);
+    const capaEstaciones = crear('g', { class: 'capa-estaciones' }, plano);
+
+    lineas.forEach(linea => {
+        crear('path', { d: trazo(linea.estaciones), stroke: '#' + linea.color, class: 'linea' }, capaLineas);
     });
 
-    geojson.features.filter(e => e.geometry.type === 'Point').forEach(elemento => {
-        const [lon, lat] = elemento.geometry.coordinates;
-        const p = elemento.properties;
+    const lineasDe = {};
+    lineas.forEach(l => l.estaciones.forEach(e => (lineasDe[e] ||= []).push(l)));
 
-        const marcador = L.circleMarker([lat, lon], {
-            radius: p.es_transbordo ? 8 : 5,
-            fillColor: '#ffffff',
-            color: p.es_transbordo ? '#222' : p.color,
-            weight: p.es_transbordo ? 3.5 : 3,
-            fillOpacity: 1
-        });
-        marcador.nombreEstacion = p.nombre;
-        marcador.bindPopup(ventanaEstacion(p.nombre, p.lineas));
-        marcador.addTo(capaRed);
-        marcadoresEstaciones.push(marcador);
+    Object.entries(PLANO).forEach(([nombre, [, , lado]]) => {
+        const [x, y] = punto(nombre);
+        const transbordo = lineasDe[nombre].length > 1;
+        const grupo = crear('g', { class: 'estacion' + (transbordo ? ' es-transbordo' : ''), tabindex: 0, role: 'button' }, capaEstaciones);
+        grupo.dataset.nombre = nombre;
+
+        crear('circle', {
+            cx: x, cy: y, r: transbordo ? 9 : 6,
+            stroke: transbordo ? '#1b2235' : '#' + lineasDe[nombre][0].color,
+            class: 'marca'
+        }, grupo);
+
+        const desplazamiento = { r: [13, 4, 'start'], l: [-13, 4, 'end'], b: [0, 24, 'middle'], t: [0, -15, 'middle'], tl: [-10, -12, 'end'] }[lado];
+        const texto = crear('text', { x: x + desplazamiento[0], y: y + desplazamiento[1], 'text-anchor': desplazamiento[2], class: 'nombre' }, grupo);
+        texto.textContent = nombre;
+        crear('title', {}, grupo).textContent = `${nombre} · Línea ${lineasDe[nombre].map(l => l.nombre).join(' y ')}`;
+
+        grupo.addEventListener('click', () => pulsarEstacion(nombre));
+        grupo.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pulsarEstacion(nombre); } });
+        elementosEstacion[nombre] = grupo;
     });
-
-    mapa.invalidateSize();
-    mapa.fitBounds(limites, { padding: [30, 30] });
-
-    // Nombres fijos solo con zoom suficiente para que no se amontonen
-    const actualizarNombres = () => {
-        const fijos = mapa.getZoom() >= 14;
-        marcadoresEstaciones.forEach(marcador => {
-            marcador.unbindTooltip();
-            marcador.bindTooltip(marcador.nombreEstacion, {
-                permanent: fijos, direction: 'right', offset: [8, 0], className: 'etiqueta-estacion'
-            });
-        });
-    };
-    mapa.on('zoomend', actualizarNombres);
-    actualizarNombres();
 }
 
-// Ventana de una estación con botones para usarla como origen o destino
-function ventanaEstacion(nombre, lineas) {
-    const ventana = document.createElement('div');
-    ventana.className = 'ventana-estacion';
-    ventana.innerHTML = `
-        <strong>${escapar(nombre)}</strong>
-        <div class="lineas-ventana">${lineas.map(l => pastillaLinea(l, true)).join('')}</div>
-        <div class="acciones-ventana"></div>
-    `;
-    [['Salir de aquí', 'estacion-origen', 'boton-desde'], ['Ir aquí', 'estacion-destino', 'boton-hasta']]
-        .forEach(([etiqueta, idSelector, clase]) => {
-            const boton = document.createElement('button');
-            boton.className = clase;
-            boton.textContent = etiqueta;
-            boton.addEventListener('click', () => elegirEstacion(idSelector, nombre));
-            ventana.querySelector('.acciones-ventana').append(boton);
-        });
-    return ventana;
-}
-
-function elegirEstacion(idSelector, nombre) {
-    document.getElementById(idSelector).value = nombre;
-    mapa.closePopup();
-    mostrarFormulario();
-    const origen = document.getElementById('estacion-origen').value;
-    const destino = document.getElementById('estacion-destino').value;
-    if (origen && destino && origen !== destino) {
+// Primera pulsación: origen. Segunda: destino y búsqueda. Tercera: empieza otra vez.
+function pulsarEstacion(nombre) {
+    const origen = document.getElementById('estacion-origen');
+    const destino = document.getElementById('estacion-destino');
+    if (!origen.value || (origen.value && destino.value)) {
+        origen.value = nombre;
+        destino.value = '';
+        limpiarRuta();
+    } else if (nombre !== origen.value) {
+        destino.value = nombre;
         buscarRuta();
     }
+    marcarSeleccion();
 }
+
+function marcarSeleccion() {
+    const origen = document.getElementById('estacion-origen').value;
+    const destino = document.getElementById('estacion-destino').value;
+    Object.entries(elementosEstacion).forEach(([nombre, grupo]) => {
+        grupo.classList.toggle('es-origen', nombre === origen);
+        grupo.classList.toggle('es-destino', nombre === destino);
+    });
+    const aviso = document.getElementById('aviso');
+    aviso.textContent = !origen ? 'Pulsa una estación para salir de ella y otra para llegar.'
+        : !destino ? `Saliendo de ${origen}. Ahora pulsa la estación de llegada.` : '';
+}
+
+// ---------- Búsqueda ----------
 
 function ponerHoraActual() {
     const ahora = new Date();
-    const dosCifras = n => String(n).padStart(2, '0');
-    document.getElementById('hora-salida').value = `${dosCifras(ahora.getHours())}:${dosCifras(ahora.getMinutes())}`;
+    const dos = n => String(n).padStart(2, '0');
+    document.getElementById('hora-salida').value = `${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`;
 }
 
 function mostrarPenalizacion() {
@@ -189,14 +132,38 @@ function mostrarPenalizacion() {
 }
 
 function prepararEventos() {
-    document.getElementById('boton-buscar').addEventListener('click', buscarRuta);
-    document.getElementById('boton-ahora').addEventListener('click', ponerHoraActual);
+    document.getElementById('buscador').addEventListener('submit', e => { e.preventDefault(); buscarRuta(); });
     document.getElementById('penalizacion').addEventListener('input', mostrarPenalizacion);
+    document.getElementById('penalizacion').addEventListener('change', () => { if (rutaVisible()) buscarRuta(); });
+    document.getElementById('hora-salida').addEventListener('change', () => { if (rutaVisible()) buscarRuta(); });
+    ['estacion-origen', 'estacion-destino'].forEach(id =>
+        document.getElementById(id).addEventListener('change', () => { limpiarRuta(); marcarSeleccion(); }));
     document.getElementById('boton-intercambiar').addEventListener('click', () => {
-        const origen = document.getElementById('estacion-origen');
-        const destino = document.getElementById('estacion-destino');
-        [origen.value, destino.value] = [destino.value, origen.value];
+        const o = document.getElementById('estacion-origen'), d = document.getElementById('estacion-destino');
+        [o.value, d.value] = [d.value, o.value];
+        marcarSeleccion();
+        if (o.value && d.value) buscarRuta();
     });
+    document.getElementById('boton-traza').addEventListener('click', () => document.getElementById('dialogo-traza').showModal());
+}
+
+// Abrir una ruta desde la dirección, útil para la demo:
+// ?origen=Central&destino=Colonia%20Obrera&hora=08:00&penalizacion=10
+function buscarDesdeUrl() {
+    const p = new URLSearchParams(location.search);
+    if (p.get('hora')) document.getElementById('hora-salida').value = p.get('hora');
+    if (p.get('penalizacion')) {
+        document.getElementById('penalizacion').value = p.get('penalizacion');
+        mostrarPenalizacion();
+    }
+    if (p.get('origen')) document.getElementById('estacion-origen').value = p.get('origen');
+    if (p.get('destino')) document.getElementById('estacion-destino').value = p.get('destino');
+    marcarSeleccion();
+    if (p.get('origen') && p.get('destino')) buscarRuta();
+}
+
+function rutaVisible() {
+    return !document.getElementById('resultado').hidden;
 }
 
 async function buscarRuta() {
@@ -204,266 +171,131 @@ async function buscarRuta() {
     const destino = document.getElementById('estacion-destino').value;
     const hora = document.getElementById('hora-salida').value;
     const penalizacion = document.getElementById('penalizacion').value;
+    const aviso = document.getElementById('aviso');
 
-    if (!origen || !destino) {
-        mostrarError('Selecciona una estación de origen y otra de destino.');
-        return;
-    }
-    if (origen === destino) {
-        mostrarError('El origen y el destino deben ser estaciones diferentes.');
-        return;
-    }
-    if (!hora) {
-        mostrarError('Indica la hora de salida.');
-        return;
-    }
+    if (!origen || !destino) return avisar('Elige la estación de origen y la de destino.');
+    if (origen === destino) return avisar('El origen y el destino deben ser estaciones diferentes.');
+    if (!hora) return avisar('Indica la hora de salida.');
 
-    mostrarCargando(true);
-    ocultarError();
+    marcarSeleccion();
+    document.getElementById('boton-buscar').disabled = true;
     try {
-        const parametros = new URLSearchParams({ origen, destino, hora, penalizacion });
-        const respuesta = await fetch(`/ruta?${parametros}`);
+        const respuesta = await fetch('/ruta?' + new URLSearchParams({ origen, destino, hora, penalizacion }));
         const datos = await respuesta.json();
-        if (respuesta.ok) {
-            mostrarRuta(datos);
-        } else {
-            mostrarError(typeof datos.detail === 'string' ? datos.detail : 'Los datos de la búsqueda no son válidos.');
+        if (!respuesta.ok) {
+            limpiarRuta();
+            return avisar(typeof datos.detail === 'string' ? datos.detail : 'Los datos de la búsqueda no son válidos.');
         }
-    } catch (error) {
-        mostrarError('Error al buscar la ruta. Comprueba que el servidor está en marcha.');
+        aviso.textContent = '';
+        mostrarRuta(datos);
+    } catch {
+        avisar('No se puede conectar con el servidor. Comprueba que api.py está en marcha.');
     } finally {
-        mostrarCargando(false);
+        document.getElementById('boton-buscar').disabled = false;
     }
+}
+
+function avisar(mensaje) {
+    const aviso = document.getElementById('aviso');
+    aviso.textContent = mensaje;
+    aviso.classList.add('es-error');
+    setTimeout(() => aviso.classList.remove('es-error'), 2500);
+}
+
+// ---------- Resultado ----------
+
+function limpiarRuta() {
+    document.getElementById('capa-ruta').replaceChildren();
+    document.getElementById('plano').classList.remove('con-ruta');
+    Object.values(elementosEstacion).forEach(g => g.classList.remove('en-ruta'));
+    document.getElementById('resultado').hidden = true;
 }
 
 function mostrarRuta(datos) {
-    mapa.removeLayer(capaRed);
-    capaRuta.clearLayers();
-    capaParadas.clearLayers();
-
-    mostrarItinerario(datos);
-    dibujarRuta(datos);
-}
-
-function paradas(n) {
-    return `${n} parada${n !== 1 ? 's' : ''}`;
-}
-
-function mostrarItinerario(datos) {
+    limpiarRuta();
+    const capa = document.getElementById('capa-ruta');
     const trenes = datos.tramos.filter(t => t.tipo === 'tren');
-    const estaciones = trenes.reduce((total, t) => total + t.paradas.length, 0) - (trenes.length - 1);
 
-    let html = `
-        <div class="ruta-cabecera">
-            <button class="boton-volver" type="button" id="boton-volver">
-                <span>←</span><span>Nueva búsqueda</span>
-            </button>
-            <div class="ruta-titulo">${escapar(datos.origen)} → ${escapar(datos.destino)}</div>
-            ${datos.penalizacion ? `<div class="ruta-subtitulo">Penalización de ${datos.penalizacion} min por transbordo</div>` : ''}
-        </div>
-        <div class="ruta-resumen">
-            <div>
-                <div class="grande">${datos.duracion_minutos} min</div>
-                <div class="etiqueta">Duración</div>
-            </div>
-            <div class="horas">
-                ${datos.hora_salida} → ${datos.hora_llegada}
-                <div class="etiqueta">Salida · Llegada</div>
-            </div>
-        </div>
-        <div class="ruta-cifras">
-            <div class="cifra"><div class="etiqueta">Estaciones</div><div class="valor">${estaciones}</div></div>
-            <div class="cifra"><div class="etiqueta">Transbordos</div><div class="valor">${datos.transbordos}</div></div>
-            <div class="cifra"><div class="etiqueta">Nodos A*</div><div class="valor">${datos.nodos_expandidos}</div></div>
-        </div>
-        <div class="ruta-itinerario">
-            <h4>Itinerario</h4>
-    `;
+    // La ruta se dibuja encima de las líneas, que quedan atenuadas
+    trenes.forEach(tramo => {
+        crear('path', { d: trazo(tramo.paradas), class: 'ruta-borde' }, capa);
+        crear('path', { d: trazo(tramo.paradas), stroke: tramo.color, class: 'ruta' }, capa);
+        tramo.paradas.forEach(p => elementosEstacion[p].classList.add('en-ruta'));
+    });
 
-    datos.tramos.forEach((tramo, i) => {
+    // Hora junto a la salida, cada transbordo y la llegada, en el lado contrario al nombre
+    const hitos = [[trenes[0].paradas[0], trenes[0].salida]];
+    trenes.forEach(t => hitos.push([t.paradas[t.paradas.length - 1], t.llegada]));
+    const ladoContrario = { r: [-40, 0], l: [40, 0], b: [0, -24], t: [0, 24], tl: [26, 22] };
+    hitos.forEach(([nombre, hora]) => {
+        const [x, y] = punto(nombre);
+        const [dx, dy] = ladoContrario[PLANO[nombre][2]];
+        const grupo = crear('g', { class: 'hora-hito' }, capa);
+        crear('rect', { x: x + dx - 22, y: y + dy - 10, width: 44, height: 20, rx: 10 }, grupo);
+        crear('text', { x: x + dx, y: y + dy + 4, 'text-anchor': 'middle' }, grupo).textContent = hora;
+    });
+
+    document.getElementById('plano').classList.add('con-ruta');
+    mostrarLineaTemporal(datos);
+    mostrarTraza(datos);
+    document.getElementById('resultado').hidden = false;
+}
+
+function mostrarLineaTemporal(datos) {
+    document.getElementById('r-salida').textContent = datos.hora_salida;
+    document.getElementById('r-llegada').textContent = datos.hora_llegada;
+    const transbordos = datos.transbordos === 1 ? '1 transbordo' : `${datos.transbordos} transbordos`;
+    document.getElementById('r-datos').textContent =
+        `${datos.duracion_minutos} min · ${transbordos}` + (datos.penalizacion ? ` · penalización ${datos.penalizacion} min` : '');
+
+    const pasos = [];
+    datos.tramos.forEach(tramo => {
         if (tramo.tipo === 'transbordo') {
-            html += `
-                <div class="transbordo">
-                    <div class="transbordo-icono">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 17l5-5-5-5M8 7l-5 5 5 5M21 12H3"/></svg>
-                    </div>
-                    <div class="transbordo-info">
-                        <strong>Transbordo en ${escapar(tramo.estacion)}</strong>
-                        <div class="transbordo-detalles">
-                            ${pastillaLinea(tramo.de_linea, true)} → ${pastillaLinea(tramo.a_linea, true)}
-                            <span class="transbordo-tiempo">${tramo.minutos} min caminando</span>
-                        </div>
-                    </div>
-                </div>
-            `;
+            pasos.push(`
+                <li class="paso paso-transbordo">
+                    <span class="paso-icono">↔</span>
+                    <div><b>Cambia a la Línea ${tramo.a_linea}</b><small>${tramo.minutos} min a pie en ${escapar(tramo.estacion)}</small></div>
+                </li>`);
             return;
         }
-
         if (tramo.espera > 0) {
-            html += `
-                <div class="tarjeta-espera">
-                    <span>⏱</span>
-                    <span>Espera ${tramo.espera} min en el andén de la Línea ${tramo.linea} (el tren sale a las ${tramo.salida})</span>
-                </div>
-            `;
+            pasos.push(`
+                <li class="paso paso-espera">
+                    <span class="paso-icono">⏱</span>
+                    <div><b>Espera ${tramo.espera} min</b><small>en el andén de la Línea ${tramo.linea}</small></div>
+                </li>`);
         }
-
-        const id = `tramo-${i}`;
         const n = tramo.paradas.length - 1;
-        html += `
-            <div class="tramo">
-                <div class="tramo-cabecera" data-tramo="${id}">
-                    <div class="tramo-indicador" style="background-color: ${tramo.color};"></div>
-                    <div class="tramo-info">
-                        <div class="tramo-titulo">
-                            <span class="insignia-linea" style="background-color: ${tramo.color};">Línea ${tramo.linea}</span>
-                            <span class="tramo-paradas">${paradas(n)}</span>
-                        </div>
-                        <div class="tramo-direccion">Dirección ${escapar(tramo.direccion)}</div>
-                        <div class="tramo-resumen">
-                            <span>${escapar(tramo.paradas[0])}</span>
-                            <span class="tramo-flecha">→</span>
-                            <span>${escapar(tramo.paradas[n])}</span>
-                        </div>
-                        <div class="tramo-meta">${tramo.salida} – ${tramo.llegada}</div>
-                    </div>
-                    <div class="tramo-desplegar"><span class="icono-desplegar">▼</span></div>
+        pasos.push(`
+            <li class="paso paso-tren" style="--color:${tramo.color}">
+                <span class="paso-linea">${tramo.linea}</span>
+                <div>
+                    <b>${escapar(tramo.paradas[0])} → ${escapar(tramo.paradas[n])}</b>
+                    <small>${tramo.salida}–${tramo.llegada} · ${n} ${n === 1 ? 'parada' : 'paradas'} · hacia ${escapar(tramo.direccion)}</small>
+                    <details><summary>Paradas</summary>
+                        <ul>${tramo.paradas.map((p, k) => `<li><span>${tramo.horas_paso[k]}</span>${escapar(p)}</li>`).join('')}</ul>
+                    </details>
                 </div>
-                <div class="tramo-contenido" id="${id}" style="--color-linea: ${tramo.color}">
-                    ${tramo.paradas.map((parada, k) => `
-                        <div class="parada">
-                            <div class="parada-punto" style="background-color: ${tramo.color};"></div>
-                            <div class="parada-contenido">
-                                <div class="parada-nombre">${escapar(parada)}</div>
-                                <div class="parada-hora">${tramo.horas_paso[k]}</div>
-                            </div>
-                        </div>
-                    `).join('')}
-                </div>
-            </div>
-        `;
+            </li>`);
     });
-
-    html += '</div>' + panelAEstrella(datos);
-
-    document.getElementById('formulario-busqueda').hidden = true;
-    const info = document.getElementById('info-ruta');
-    info.innerHTML = html;
-    info.hidden = false;
-
-    document.getElementById('boton-volver').addEventListener('click', mostrarFormulario);
-    info.querySelectorAll('.tramo-cabecera').forEach(cabecera =>
-        cabecera.addEventListener('click', () => desplegarTramo(cabecera.dataset.tramo)));
-
-    const primero = info.querySelector('.tramo-cabecera');
-    if (primero) desplegarTramo(primero.dataset.tramo);
+    document.getElementById('linea-temporal').innerHTML = pasos.join('');
 }
 
-// Panel con la traza de A*: los estados en el orden en que se expandieron
-function panelAEstrella(datos) {
-    const filas = datos.traza.map((paso, i) => `
-        <tr class="${i === datos.traza.length - 1 ? 'meta' : ''}">
+function mostrarTraza(datos) {
+    document.getElementById('traza-resumen').innerHTML =
+        `Ha expandido <b>${datos.nodos_expandidos}</b> estados y generado <b>${datos.nodos_generados}</b>. Coste óptimo: <b>${datos.coste} min</b>.`;
+    document.getElementById('traza-filas').innerHTML = datos.traza.map((paso, i) => `
+        <tr${i === datos.traza.length - 1 ? ' class="es-meta"' : ''}>
             <td>${i + 1}</td>
-            <td>${escapar(paso.estacion)} ${pastillaLinea(paso.linea, true)}${paso.transbordos ? ` <small>(${paso.transbordos} tr.)</small>` : ''}</td>
-            <td>${paso.g}</td>
-            <td>${paso.h}</td>
-            <td>${paso.f}</td>
-        </tr>
-    `).join('');
-
-    return `
-        <div class="panel-aestrella">
-            <h4>Cómo se ha calculado (A*)</h4>
-            <p>
-                A* expande primero el estado con menor <code>f(n) = g(n) + h(n)</code>.
-                <code>g(n)</code> son los minutos desde la salida (esperas según el horario, viaje y transbordos)
-                más la penalización por transbordo;
-                <code>h(n)</code> es la distancia en línea recta al destino dividida entre la velocidad máxima de la red,
-                así que nunca sobreestima.
-                Coste óptimo: <strong>${datos.coste} min</strong>.
-            </p>
-            <details>
-                <summary>Ver los ${datos.nodos_expandidos} estados expandidos (minutos)</summary>
-                <table class="tabla-traza">
-                    <thead><tr><th>#</th><th>Andén</th><th>g</th><th>h</th><th>f</th></tr></thead>
-                    <tbody>${filas}</tbody>
-                </table>
-            </details>
-        </div>
-    `;
+            <td>${escapar(paso.estacion)}</td>
+            <td><span class="chapa" style="background:${colorLinea[paso.linea]}">${paso.linea}</span></td>
+            <td>${paso.transbordos}</td>
+            <td>${paso.g}</td><td>${paso.h}</td><td>${paso.f}</td>
+        </tr>`).join('');
 }
 
-function mostrarFormulario() {
-    document.getElementById('formulario-busqueda').hidden = false;
-    document.getElementById('info-ruta').hidden = true;
-    capaRuta.clearLayers();
-    capaParadas.clearLayers();
-    if (!mapa.hasLayer(capaRed)) mapa.addLayer(capaRed);
-}
-
-function desplegarTramo(id) {
-    const contenido = document.getElementById(id);
-    if (!contenido) return;
-    contenido.classList.toggle('abierta');
-    contenido.previousElementSibling.querySelector('.icono-desplegar').classList.toggle('abierta');
-}
-
-// Dibujar la ruta sobre el trazado real y marcar sus estaciones
-function dibujarRuta(datos) {
-    const limites = [];
-    const trenes = datos.tramos.filter(t => t.tipo === 'tren');
-
-    trenes.forEach((tramo, i) => {
-        L.polyline(tramo.trazado, { color: '#ffffff', weight: 12, opacity: 1 }).addTo(capaRuta);
-        L.polyline(tramo.trazado, { color: tramo.color, weight: 7, opacity: 1 })
-            .bindPopup(`Línea ${tramo.linea} · dirección ${escapar(tramo.direccion)}`)
-            .addTo(capaRuta);
-
-        // Línea punteada entre los andenes de un transbordo
-        if (i > 0) {
-            const anterior = trenes[i - 1].coordenadas;
-            L.polyline([anterior[anterior.length - 1], tramo.coordenadas[0]],
-                { color: '#333', weight: 4, dashArray: '4, 8', opacity: 0.8 })
-                .bindPopup('Transbordo a pie')
-                .addTo(capaRuta);
-        }
-
-        tramo.coordenadas.forEach((punto, k) => {
-            limites.push(punto);
-            const primera = i === 0 && k === 0;
-            const ultima = i === trenes.length - 1 && k === tramo.coordenadas.length - 1;
-            const extremo = primera || ultima;
-            const cambio = !extremo && (k === 0 || k === tramo.coordenadas.length - 1);
-
-            L.circleMarker(punto, {
-                radius: extremo ? 10 : (cambio ? 8 : 5),
-                fillColor: extremo ? (primera ? '#0B2C6B' : '#D7262E') : '#ffffff',
-                color: extremo ? '#ffffff' : (cambio ? '#222' : tramo.color),
-                weight: 3,
-                fillOpacity: 1
-            })
-                .bindTooltip(`${escapar(tramo.paradas[k])} · ${tramo.horas_paso[k]}`, {
-                    permanent: extremo || cambio, direction: 'right', offset: [10, 0], className: 'etiqueta-estacion'
-                })
-                .addTo(capaParadas);
-        });
-    });
-
-    mapa.invalidateSize();
-    mapa.fitBounds(limites, { padding: [60, 60] });
-}
-
-function mostrarCargando(activo) {
-    document.getElementById('cargando').hidden = !activo;
-    document.getElementById('boton-buscar').disabled = activo;
-}
-
-function mostrarError(mensaje) {
-    const error = document.getElementById('error');
-    error.textContent = mensaje;
-    error.hidden = false;
-}
-
-function ocultarError() {
-    document.getElementById('error').hidden = true;
+function escapar(texto) {
+    const div = document.createElement('div');
+    div.textContent = texto;
+    return div.innerHTML;
 }

@@ -37,7 +37,7 @@ Ejemplo para la demo: `http://localhost:8000/?origen=Central&destino=Colonia%20O
 | `backend/busqueda.py` | Búsqueda A\*: g(n), h(n), lista abierta, lista cerrada y direccionadores |
 | `backend/comprobar_red.py` | Compara la red con el plano del enunciado, transcrito a mano, y comprueba que el grafo es conexo. Comprueba también que la heurística es consistente y que A\* da el mismo coste que Dijkstra en todos los pares de estaciones |
 | `backend/api.py` | Sirve la red, la búsqueda (`/ruta`) y la interfaz |
-| `frontend/` | Mapa, selección de origen y destino, hora de salida, penalización por transbordo, itinerario, ruta en el mapa y traza de A\*. El diseño viene de la versión anterior de la aplicación |
+| `frontend/` | Plano esquemático propio en SVG (`plano.js` tiene la posición de cada estación), buscador con hora de salida y penalización por transbordo, ruta resaltada en el plano, itinerario como línea temporal y traza de A\* |
 
 ## Cómo es la búsqueda
 

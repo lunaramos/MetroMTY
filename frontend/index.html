@@ -3,90 +3,84 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MetroMTY - Planificador de rutas de Metrorrey</title>
+    <title>MetroMTY</title>
     <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="contenedor">
-        <header>
-            <div class="marca">
-                <img src="logo.svg" alt="" class="marca-logo">
-                <div>
-                    <h1>MetroMTY</h1>
-                    <p>Planificador de rutas · Metro de Monterrey</p>
-                </div>
-            </div>
-            <div class="cabecera-lineas" id="cabecera-lineas"></div>
-        </header>
+    <form id="buscador" class="buscador" autocomplete="off">
+        <a class="nombre-app" href="/" title="MetroMTY">
+            <img src="logo.svg" alt="">
+            <span>MetroMTY</span>
+        </a>
 
-        <div class="contenido-principal">
-            <aside class="barra-lateral">
-                <div class="formulario-busqueda" id="formulario-busqueda">
-                    <h2>¿A dónde vas?</h2>
-
-                    <div class="caja-estaciones">
-                        <div class="marcadores-estaciones">
-                            <span class="punto-marcador origen"></span>
-                            <span class="linea-marcador"></span>
-                            <span class="punto-marcador destino"></span>
-                        </div>
-                        <div class="campos-estaciones">
-                            <label for="estacion-origen" class="solo-lector">Estación de origen</label>
-                            <select id="estacion-origen" class="selector-estacion">
-                                <option value="">Cargando estaciones...</option>
-                            </select>
-                            <label for="estacion-destino" class="solo-lector">Estación de destino</label>
-                            <select id="estacion-destino" class="selector-estacion">
-                                <option value="">Cargando estaciones...</option>
-                            </select>
-                        </div>
-                        <button id="boton-intercambiar" class="boton-intercambiar" type="button"
-                                title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>
-                        </button>
-                    </div>
-                    <p class="pista">También puedes elegir las estaciones pulsando sobre el mapa.</p>
-
-                    <div class="grupo-formulario">
-                        <label for="hora-salida">Hora de salida</label>
-                        <div class="fila">
-                            <input type="time" id="hora-salida" class="campo">
-                            <button id="boton-ahora" class="boton-secundario" type="button">Ahora</button>
-                        </div>
-                        <small>El primer tren sale de cabecera a las 05:00 y el último a las 23:55.</small>
-                    </div>
-
-                    <div class="grupo-formulario">
-                        <label for="penalizacion">Penalización por transbordo: <strong id="valor-penalizacion">0 min</strong></label>
-                        <input type="range" id="penalizacion" min="0" max="15" step="1" value="0" class="deslizador">
-                        <small>Súbela si prefieres evitar transbordos aunque tardes un poco más.</small>
-                    </div>
-
-                    <button id="boton-buscar" class="boton-principal" type="button">Buscar ruta</button>
-                </div>
-
-                <div id="info-ruta" class="info-ruta" hidden></div>
-
-                <div id="cargando" class="cargando" hidden>
-                    <div class="rueda"></div>
-                    <p>Buscando la mejor ruta...</p>
-                </div>
-
-                <div id="error" class="error" hidden></div>
-            </aside>
-
-            <main class="contenedor-mapa">
-                <div id="mapa"></div>
-                <div class="leyenda-mapa" id="leyenda-mapa"></div>
-            </main>
+        <div class="trayecto">
+            <label>
+                <span class="punto punto-origen"></span>
+                <span class="solo-lector">Origen</span>
+                <select id="estacion-origen"></select>
+            </label>
+            <button id="boton-intercambiar" class="boton-icono" type="button" title="Intercambiar origen y destino">⇄</button>
+            <label>
+                <span class="punto punto-destino"></span>
+                <span class="solo-lector">Destino</span>
+                <select id="estacion-destino"></select>
+            </label>
         </div>
-    </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <label class="campo-hora">
+            <span>Salida</span>
+            <input type="time" id="hora-salida" required>
+        </label>
+
+        <label class="campo-penalizacion" title="Minutos de coste extra por cada transbordo">
+            <span>Evitar transbordos <output id="valor-penalizacion">0 min</output></span>
+            <input type="range" id="penalizacion" min="0" max="15" step="1" value="0">
+        </label>
+
+        <button id="boton-buscar" class="boton-buscar" type="submit">Buscar</button>
+    </form>
+
+    <main class="zona-plano">
+        <svg id="plano" class="plano" role="img" aria-label="Plano esquemático de las líneas 1, 2 y 3 de Metrorrey"></svg>
+        <p id="aviso" class="aviso">Pulsa una estación para salir de ella y otra para llegar.</p>
+        <div id="leyenda" class="leyenda"></div>
+    </main>
+
+    <section id="resultado" class="resultado" hidden aria-live="polite">
+        <div class="resumen">
+            <div class="resumen-horas"><strong id="r-salida"></strong> → <strong id="r-llegada"></strong></div>
+            <div class="resumen-datos" id="r-datos"></div>
+            <button id="boton-traza" class="boton-enlace" type="button">Ver cómo lo ha calculado A*</button>
+        </div>
+        <ol id="linea-temporal" class="linea-temporal"></ol>
+    </section>
+
+    <dialog id="dialogo-traza" class="dialogo">
+        <form method="dialog">
+            <header>
+                <h2>Búsqueda A*</h2>
+                <button class="boton-icono" aria-label="Cerrar">✕</button>
+            </header>
+            <p>
+                A* saca de la lista abierta el estado con menor <b>f = g + h</b>.
+                <b>g</b> son los minutos desde la salida (esperas según el horario, viaje y transbordos)
+                más la penalización por transbordo. <b>h</b> es la distancia en línea recta al destino
+                dividida entre la velocidad máxima de la red, así que nunca sobreestima.
+            </p>
+            <p id="traza-resumen"></p>
+            <div class="tabla-contenedor">
+                <table>
+                    <thead><tr><th>#</th><th>Estación</th><th>Línea</th><th>Transb.</th><th>g</th><th>h</th><th>f</th></tr></thead>
+                    <tbody id="traza-filas"></tbody>
+                </table>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="plano.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

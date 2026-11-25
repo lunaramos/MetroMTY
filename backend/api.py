@@ -13,24 +13,6 @@ app = FastAPI(title="MetroMTY")
 red = cargar_red()
 
 
-def punto_mas_cercano(anden):
-    """Índice del punto del trazado de su línea más cercano a un andén"""
-    a = red["andenes"][anden]
-    puntos = red["trazados"][a["linea"]]
-    return min(range(len(puntos)), key=lambda i: (puntos[i][0] - a["lat"]) ** 2 + (puntos[i][1] - a["lon"]) ** 2)
-
-
-INDICE_EN_TRAZADO = {anden: punto_mas_cercano(anden) for anden in red["andenes"]}
-
-
-def trazado_entre(anden_a, anden_b):
-    """Puntos [lat, lon] del trazado real entre dos andenes de la misma línea"""
-    puntos = red["trazados"][red["andenes"][anden_a]["linea"]]
-    i, j = INDICE_EN_TRAZADO[anden_a], INDICE_EN_TRAZADO[anden_b]
-    tramo = puntos[min(i, j):max(i, j) + 1]
-    return [list(p) for p in (tramo if i <= j else reversed(tramo))]
-
-
 @app.get("/estaciones")
 def obtener_estaciones():
     """Estaciones con las líneas que pasan por cada una"""
@@ -43,8 +25,13 @@ def obtener_estaciones():
 
 @app.get("/lineas")
 def obtener_lineas():
-    """Líneas de la red, con su recorrido y color"""
-    return {"lineas": list(red["lineas"].values())}
+    """Líneas de la red, con su recorrido, color y estaciones en orden"""
+    resultado = []
+    for linea in red["lineas"].values():
+        andenes = sorted((a for a in red["andenes"].values() if a["linea"] == linea["linea"]),
+                         key=lambda a: a["orden"])
+        resultado.append({**linea, "estaciones": [a["estacion"] for a in andenes]})
+    return {"lineas": resultado}
 
 
 @app.get("/mapa")
@@ -99,8 +86,6 @@ def obtener_ruta(origen: str, destino: str, hora: str, penalizacion: int = Query
 
     for tramo in resultado["tramos"]:
         if tramo["tipo"] == "tren":
-            tramo["trazado"] = trazado_entre(tramo["andenes"][0], tramo["andenes"][-1])
-            tramo["coordenadas"] = [[red["andenes"][a]["lat"], red["andenes"][a]["lon"]] for a in tramo["andenes"]]
             del tramo["andenes"], tramo["minuto_salida"], tramo["minuto_llegada"]
 
     return {
