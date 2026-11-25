@@ -1,1 +1,1 @@
-import network as nx
+import networkx as nx

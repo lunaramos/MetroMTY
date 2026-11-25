@@ -3,37 +3,87 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MetroMTY</title>
+    <title>MetroMTY - Planificador de rutas de Metrorrey</title>
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header>
-        <h1>MetroMTY</h1>
-        <p>Red del Metro de Monterrey</p>
-    </header>
+    <div class="contenedor">
+        <header>
+            <div class="marca">
+                <img src="logo.svg" alt="" class="marca-logo">
+                <div>
+                    <h1>MetroMTY</h1>
+                    <p>Planificador de rutas · Metro de Monterrey</p>
+                </div>
+            </div>
+            <div class="cabecera-lineas" id="cabecera-lineas"></div>
+        </header>
 
-    <div class="contenido-principal">
-        <aside class="barra-lateral">
-            <h2>Planificar ruta</h2>
+        <div class="contenido-principal">
+            <aside class="barra-lateral">
+                <div class="formulario-busqueda" id="formulario-busqueda">
+                    <h2>¿A dónde vas?</h2>
 
-            <label for="estacion-origen">Estación de origen</label>
-            <select id="estacion-origen"></select>
+                    <div class="caja-estaciones">
+                        <div class="marcadores-estaciones">
+                            <span class="punto-marcador origen"></span>
+                            <span class="linea-marcador"></span>
+                            <span class="punto-marcador destino"></span>
+                        </div>
+                        <div class="campos-estaciones">
+                            <label for="estacion-origen" class="solo-lector">Estación de origen</label>
+                            <select id="estacion-origen" class="selector-estacion">
+                                <option value="">Cargando estaciones...</option>
+                            </select>
+                            <label for="estacion-destino" class="solo-lector">Estación de destino</label>
+                            <select id="estacion-destino" class="selector-estacion">
+                                <option value="">Cargando estaciones...</option>
+                            </select>
+                        </div>
+                        <button id="boton-intercambiar" class="boton-intercambiar" type="button"
+                                title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>
+                        </button>
+                    </div>
+                    <p class="pista">También puedes elegir las estaciones pulsando sobre el mapa.</p>
 
-            <label for="estacion-destino">Estación de destino</label>
-            <select id="estacion-destino"></select>
+                    <div class="grupo-formulario">
+                        <label for="hora-salida">Hora de salida</label>
+                        <div class="fila">
+                            <input type="time" id="hora-salida" class="campo">
+                            <button id="boton-ahora" class="boton-secundario" type="button">Ahora</button>
+                        </div>
+                        <small>El primer tren sale de cabecera a las 05:00 y el último a las 23:55.</small>
+                    </div>
 
-            <button id="boton-intercambiar" type="button">Intercambiar origen y destino</button>
-            <p id="mensaje-seleccion" class="mensaje-seleccion" hidden></p>
-            <p class="pista">También puedes elegirlas pulsando una estación del mapa.</p>
+                    <div class="grupo-formulario">
+                        <label for="penalizacion">Penalización por transbordo: <strong id="valor-penalizacion">0 min</strong></label>
+                        <input type="range" id="penalizacion" min="0" max="15" step="1" value="0" class="deslizador">
+                        <small>Súbela si prefieres evitar transbordos aunque tardes un poco más.</small>
+                    </div>
 
-            <button disabled>Buscar ruta (pendiente)</button>
+                    <button id="boton-buscar" class="boton-principal" type="button">Buscar ruta</button>
+                </div>
 
-            <h2>Líneas</h2>
-            <div id="leyenda"></div>
-        </aside>
+                <div id="info-ruta" class="info-ruta" hidden></div>
 
-        <main id="mapa"></main>
+                <div id="cargando" class="cargando" hidden>
+                    <div class="rueda"></div>
+                    <p>Buscando la mejor ruta...</p>
+                </div>
+
+                <div id="error" class="error" hidden></div>
+            </aside>
+
+            <main class="contenedor-mapa">
+                <div id="mapa"></div>
+                <div class="leyenda-mapa" id="leyenda-mapa"></div>
+            </main>
+        </div>
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
