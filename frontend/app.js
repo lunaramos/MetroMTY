@@ -3,22 +3,19 @@ const UNIDAD = 46;
 const SVG = 'http://www.w3.org/2000/svg';
 
 let lineas = [];                 // líneas con su color y estaciones en orden
-const colorLinea = {};           // nombre de línea ("1", "2", "3") -> color
 const elementosEstacion = {};    // nombre de estación -> grupo <g> del plano
 
 document.addEventListener('DOMContentLoaded', async () => {
-    ponerHoraActual();
+    prepararHora();
     await Promise.all([cargarLineas(), cargarEstaciones()]);
     dibujarPlano();
     prepararEventos();
-    buscarDesdeUrl();
 });
 
 // ---------- Carga de datos ----------
 
 async function cargarLineas() {
     lineas = (await (await fetch('/lineas')).json()).lineas;
-    lineas.forEach(l => { colorLinea[l.nombre] = '#' + l.color; });
 
     document.getElementById('leyenda').innerHTML = lineas.map(l => `
         <span><i style="background:#${l.color}"></i>Línea ${l.nombre}</span>
@@ -72,7 +69,7 @@ function dibujarPlano() {
     Object.entries(PLANO).forEach(([nombre, [, , lado]]) => {
         const [x, y] = punto(nombre);
         const transbordo = lineasDe[nombre].length > 1;
-        const grupo = crear('g', { class: 'estacion' + (transbordo ? ' es-transbordo' : ''), tabindex: 0, role: 'button' }, capaEstaciones);
+        const grupo = crear('g', { class: 'estacion' + (transbordo ? ' es-transbordo' : '')}, capaEstaciones);
         grupo.dataset.nombre = nombre;
 
         crear('circle', {
@@ -87,7 +84,6 @@ function dibujarPlano() {
         crear('title', {}, grupo).textContent = `${nombre} · Línea ${lineasDe[nombre].map(l => l.nombre).join(' y ')}`;
 
         grupo.addEventListener('click', () => pulsarEstacion(nombre));
-        grupo.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pulsarEstacion(nombre); } });
         elementosEstacion[nombre] = grupo;
     });
 }
@@ -121,56 +117,37 @@ function marcarSeleccion() {
 
 // ---------- Búsqueda ----------
 
-function ponerHoraActual() {
-    const ahora = new Date();
+function prepararHora() {
     const dos = n => String(n).padStart(2, '0');
-    document.getElementById('hora-salida').value = `${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`;
-}
+    const horas = document.getElementById('hora-h');
+    const minutos = document.getElementById('hora-m');
 
-function mostrarPenalizacion() {
-    document.getElementById('valor-penalizacion').textContent = `${document.getElementById('penalizacion').value} min`;
+    for (let h = 0; h < 24; h++) horas.innerHTML += `<option>${dos(h)}</option>`;
+    for (let m = 0; m < 60; m++) minutos.innerHTML += `<option>${dos(m)}</option>`;
+
+    const ahora = new Date();
+    horas.value = dos(ahora.getHours());
+    minutos.value = dos(Math.floor(ahora.getMinutes() / 5) * 5);
 }
 
 function prepararEventos() {
-    document.getElementById('buscador').addEventListener('submit', e => { e.preventDefault(); buscarRuta(); });
-    document.getElementById('penalizacion').addEventListener('input', mostrarPenalizacion);
-    document.getElementById('penalizacion').addEventListener('change', () => { if (rutaVisible()) buscarRuta(); });
-    document.getElementById('hora-salida').addEventListener('change', () => { if (rutaVisible()) buscarRuta(); });
+    document.getElementById('hora-h').addEventListener('change', buscarSiCompleto);
+    document.getElementById('hora-m').addEventListener('change', buscarSiCompleto);
     ['estacion-origen', 'estacion-destino'].forEach(id =>
-        document.getElementById(id).addEventListener('change', () => { limpiarRuta(); marcarSeleccion(); }));
+        document.getElementById(id).addEventListener('change', () => { limpiarRuta(); marcarSeleccion();buscarSiCompleto() }));
     document.getElementById('boton-intercambiar').addEventListener('click', () => {
         const o = document.getElementById('estacion-origen'), d = document.getElementById('estacion-destino');
         [o.value, d.value] = [d.value, o.value];
         marcarSeleccion();
         if (o.value && d.value) buscarRuta();
     });
-    document.getElementById('boton-traza').addEventListener('click', () => document.getElementById('dialogo-traza').showModal());
-}
-
-// Abrir una ruta desde la dirección, útil para la demo:
-// ?origen=Central&destino=Colonia%20Obrera&hora=08:00&penalizacion=10
-function buscarDesdeUrl() {
-    const p = new URLSearchParams(location.search);
-    if (p.get('hora')) document.getElementById('hora-salida').value = p.get('hora');
-    if (p.get('penalizacion')) {
-        document.getElementById('penalizacion').value = p.get('penalizacion');
-        mostrarPenalizacion();
-    }
-    if (p.get('origen')) document.getElementById('estacion-origen').value = p.get('origen');
-    if (p.get('destino')) document.getElementById('estacion-destino').value = p.get('destino');
-    marcarSeleccion();
-    if (p.get('origen') && p.get('destino')) buscarRuta();
-}
-
-function rutaVisible() {
-    return !document.getElementById('resultado').hidden;
 }
 
 async function buscarRuta() {
     const origen = document.getElementById('estacion-origen').value;
     const destino = document.getElementById('estacion-destino').value;
-    const hora = document.getElementById('hora-salida').value;
-    const penalizacion = document.getElementById('penalizacion').value;
+    const hora = document.getElementById('hora-h').value + ':' + document.getElementById('hora-m').value;
+    const penalizacion = 0;//Luego puede que se pueda borrar
     const aviso = document.getElementById('aviso');
 
     if (!origen || !destino) return avisar('Elige la estación de origen y la de destino.');
@@ -178,7 +155,6 @@ async function buscarRuta() {
     if (!hora) return avisar('Indica la hora de salida.');
 
     marcarSeleccion();
-    document.getElementById('boton-buscar').disabled = true;
     try {
         const respuesta = await fetch('/ruta?' + new URLSearchParams({ origen, destino, hora, penalizacion }));
         const datos = await respuesta.json();
@@ -190,9 +166,14 @@ async function buscarRuta() {
         mostrarRuta(datos);
     } catch {
         avisar('No se puede conectar con el servidor. Comprueba que api.py está en marcha.');
-    } finally {
-        document.getElementById('boton-buscar').disabled = false;
     }
+}
+
+// Busca solo si ya están elegidos origen y destino
+function buscarSiCompleto() {
+    const origen = document.getElementById('estacion-origen').value;
+    const destino = document.getElementById('estacion-destino').value;
+    if (origen && destino) buscarRuta();
 }
 
 function avisar(mensaje) {
@@ -226,18 +207,18 @@ function mostrarRuta(datos) {
     // Hora junto a la salida, cada transbordo y la llegada, en el lado contrario al nombre
     const hitos = [[trenes[0].paradas[0], trenes[0].salida]];
     trenes.forEach(t => hitos.push([t.paradas[t.paradas.length - 1], t.llegada]));
-    const ladoContrario = { r: [-40, 0], l: [40, 0], b: [0, -24], t: [0, 24], tl: [26, 22] };
+    const ladoContrario = { r: [-50, 0], l: [50, 0], b: [0, -32], t: [0, 32], tl: [-34, 30] };
     hitos.forEach(([nombre, hora]) => {
         const [x, y] = punto(nombre);
         const [dx, dy] = ladoContrario[PLANO[nombre][2]];
         const grupo = crear('g', { class: 'hora-hito' }, capa);
-        crear('rect', { x: x + dx - 22, y: y + dy - 10, width: 44, height: 20, rx: 10 }, grupo);
-        crear('text', { x: x + dx, y: y + dy + 4, 'text-anchor': 'middle' }, grupo).textContent = hora;
+        const ANCHO = 56, ALTO = 26;
+        crear('rect', { x: x + dx - ANCHO / 2, y: y + dy - ALTO / 2, width: ANCHO, height: ALTO, rx: ALTO / 2 }, grupo);
+        crear('text', { x: x + dx, y: y + dy + 5, 'text-anchor': 'middle' }, grupo).textContent = hora;
     });
 
     document.getElementById('plano').classList.add('con-ruta');
     mostrarLineaTemporal(datos);
-    mostrarTraza(datos);
     document.getElementById('resultado').hidden = false;
 }
 
@@ -246,7 +227,7 @@ function mostrarLineaTemporal(datos) {
     document.getElementById('r-llegada').textContent = datos.hora_llegada;
     const transbordos = datos.transbordos === 1 ? '1 transbordo' : `${datos.transbordos} transbordos`;
     document.getElementById('r-datos').textContent =
-        `${datos.duracion_minutos} min · ${transbordos}` + (datos.penalizacion ? ` · penalización ${datos.penalizacion} min` : '');
+        `${datos.duracion_minutos} min · ${transbordos}`;
 
     const pasos = [];
     datos.tramos.forEach(tramo => {
@@ -279,19 +260,6 @@ function mostrarLineaTemporal(datos) {
             </li>`);
     });
     document.getElementById('linea-temporal').innerHTML = pasos.join('');
-}
-
-function mostrarTraza(datos) {
-    document.getElementById('traza-resumen').innerHTML =
-        `Ha expandido <b>${datos.nodos_expandidos}</b> estados y generado <b>${datos.nodos_generados}</b>. Coste óptimo: <b>${datos.coste} min</b>.`;
-    document.getElementById('traza-filas').innerHTML = datos.traza.map((paso, i) => `
-        <tr${i === datos.traza.length - 1 ? ' class="es-meta"' : ''}>
-            <td>${i + 1}</td>
-            <td>${escapar(paso.estacion)}</td>
-            <td><span class="chapa" style="background:${colorLinea[paso.linea]}">${paso.linea}</span></td>
-            <td>${paso.transbordos}</td>
-            <td>${paso.g}</td><td>${paso.h}</td><td>${paso.f}</td>
-        </tr>`).join('');
 }
 
 function escapar(texto) {

@@ -1,10 +1,9 @@
 :root {
-    --papel: #efeae1;
+    --papel: #f2f4f7;
     --tinta: #1b2235;
     --tinta-suave: #5b6275;
     --blanco: #ffffff;
-    --raya: #d9d2c5;
-    --acento: #1b2235;
+    --raya: #dde1e7;
     --origen: #1b2235;
     --destino: #d6342c;
     --sombra: 0 6px 24px rgba(27, 34, 53, 0.12);
@@ -15,7 +14,7 @@
 html, body { height: 100%; }
 
 body {
-    font-family: 'DM Sans', system-ui, sans-serif;
+    font-family: system-ui, sans-serif;
     background: var(--papel);
     color: var(--tinta);
     display: grid;
@@ -26,13 +25,6 @@ body {
 
 [hidden] { display: none !important; }
 
-.solo-lector {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-}
 
 button, select, input { font: inherit; color: inherit; }
 
@@ -109,7 +101,7 @@ button, select, input { font: inherit; color: inherit; }
 
 .boton-icono:hover { background: var(--papel); color: var(--tinta); }
 
-.campo-hora, .campo-penalizacion {
+.campo-hora{
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -117,29 +109,14 @@ button, select, input { font: inherit; color: inherit; }
     color: var(--tinta-suave);
 }
 
-.campo-hora input {
+.campo-hora select {
     border: 1.5px solid var(--raya);
     border-radius: 10px;
     padding: 6px 8px;
     color: var(--tinta);
 }
 
-.campo-penalizacion { width: 150px; }
-.campo-penalizacion output { color: var(--tinta); font-weight: 700; }
-.campo-penalizacion input { accent-color: var(--tinta); }
-
-.boton-buscar {
-    border: 0;
-    border-radius: 10px;
-    padding: 10px 22px;
-    background: var(--acento);
-    color: var(--blanco);
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.boton-buscar:hover { background: #2c3552; }
-.boton-buscar:disabled { opacity: 0.5; cursor: wait; }
+.selector-hora { display: flex; align-items: center; gap: 4px; }
 
 /* ---------- Plano ---------- */
 
@@ -159,12 +136,12 @@ button, select, input { font: inherit; color: inherit; }
     transition: opacity 0.3s;
 }
 
-.estacion { cursor: pointer; outline: none; }
+.estacion { cursor: pointer;}
 .estacion .marca { fill: var(--blanco); stroke-width: 3.5; transition: r 0.15s; }
 .estacion.es-transbordo .marca { stroke-width: 4; }
 .estacion .nombre { font-size: 13px; fill: var(--tinta); font-weight: 500; transition: opacity 0.3s; paint-order: stroke; stroke: var(--papel); stroke-width: 4px; }
-.estacion:hover .marca, .estacion:focus-visible .marca { r: 11; }
-.estacion:hover .nombre, .estacion:focus-visible .nombre { font-weight: 700; }
+.estacion:hover .marca { r: 11; }
+.estacion:hover .nombre { font-weight: 700; }
 
 .estacion.es-origen .marca { fill: var(--origen); stroke: var(--blanco); r: 11; }
 .estacion.es-destino .marca { fill: var(--destino); stroke: var(--blanco); r: 11; }
@@ -178,7 +155,7 @@ button, select, input { font: inherit; color: inherit; }
 .ruta-borde { fill: none; stroke: var(--blanco); stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; }
 
 .hora-hito rect { fill: var(--tinta); }
-.hora-hito text { fill: var(--blanco); font-size: 12px; font-weight: 700; }
+.hora-hito text { fill: var(--blanco); font-size: 15px; font-weight: 700; }
 
 .aviso {
     position: absolute;
@@ -228,17 +205,6 @@ button, select, input { font: inherit; color: inherit; }
 .resumen-horas { font-size: 1.6rem; }
 .resumen-datos { color: var(--tinta-suave); margin: 2px 0 8px; }
 
-.boton-enlace {
-    border: 0;
-    background: none;
-    padding: 0;
-    color: var(--tinta);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-    font-size: 0.85rem;
-}
-
 .linea-temporal {
     list-style: none;
     padding: 0;
@@ -282,55 +248,3 @@ button, select, input { font: inherit; color: inherit; }
 .paso summary { cursor: pointer; color: var(--tinta-suave); }
 .paso ul { list-style: none; padding: 4px 0 0; columns: 2; }
 .paso ul li span { display: inline-block; width: 46px; color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
-
-/* ---------- Diálogo de la traza A* ---------- */
-
-.dialogo {
-    border: 0;
-    border-radius: 16px;
-    padding: 0;
-    width: min(640px, calc(100vw - 32px));
-    max-height: 85vh;
-    box-shadow: var(--sombra);
-}
-
-.dialogo::backdrop { background: rgba(27, 34, 53, 0.45); }
-.dialogo form { padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; max-height: 85vh; }
-.dialogo header { display: flex; justify-content: space-between; align-items: center; }
-.dialogo p { color: var(--tinta-suave); font-size: 0.9rem; line-height: 1.5; }
-.dialogo p b { color: var(--tinta); }
-
-.tabla-contenedor { overflow: auto; border: 1px solid var(--raya); border-radius: 10px; }
-.dialogo table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.dialogo th { position: sticky; top: 0; background: var(--papel); text-align: left; padding: 6px 10px; }
-.dialogo td { padding: 5px 10px; border-top: 1px solid var(--raya); }
-.dialogo tr.es-meta td { background: #fdecea; font-weight: 700; }
-
-.chapa {
-    display: inline-grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    color: var(--blanco);
-    font-size: 0.75rem;
-    font-weight: 700;
-}
-
-/* ---------- Pantallas estrechas ---------- */
-
-@media (max-width: 760px) {
-    body { overflow: auto; grid-template-rows: auto auto auto; }
-    .plano { height: auto; }
-    .aviso { position: static; transform: none; margin: 6px auto; width: fit-content; }
-    .buscador { padding: 10px 16px; gap: 10px; }
-    .trayecto { flex-basis: 100%; min-width: 0; }
-    .nombre-app { flex-basis: 100%; }
-    .paso { flex: 1 1 100% !important; }
-    .campo-penalizacion { flex: 1; }
-    .boton-buscar { flex-basis: 100%; }
-    .zona-plano { padding: 4px; }
-    .leyenda { position: static; padding: 4px 12px 10px; flex-wrap: wrap; }
-    .resultado { flex-direction: column; max-height: none; padding: 14px 16px; }
-    .paso ul { columns: 1; }
-}
