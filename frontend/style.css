@@ -28,7 +28,7 @@ body {
 
 button, select, input { font: inherit; color: inherit; }
 
-/* ---------- Buscador ---------- */
+/*Buscador*/
 
 .buscador {
     display: flex;
@@ -118,7 +118,7 @@ button, select, input { font: inherit; color: inherit; }
 
 .selector-hora { display: flex; align-items: center; gap: 4px; }
 
-/* ---------- Plano ---------- */
+/*  Plano*/
 
 .zona-plano {
     position: relative;
@@ -188,7 +188,7 @@ button, select, input { font: inherit; color: inherit; }
 .leyenda i { width: 18px; height: 6px; border-radius: 3px; }
 .leyenda i.leyenda-transbordo { width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--tinta); background: var(--blanco); }
 
-/* ---------- Resultado: línea temporal ---------- */
+/*Resultado: línea temporal */
 
 .resultado {
     display: flex;
