@@ -44,4 +44,5 @@ Otros comandos, también dentro de `backend/`:
 ## Fuentes de los datos
 
 - **Estaciones y trazado:** © colaboradores de OpenStreetMap, datos bajo licencia ODbL, consultados mediante la API Overpass (relaciones [7890221](https://www.openstreetmap.org/relation/7890221), [7890220](https://www.openstreetmap.org/relation/7890220) y [12380644](https://www.openstreetmap.org/relation/12380644)). Los nombres que no coincidían se ajustaron al plano del enunciado; por ejemplo, "Arena Monterrey" pasa a "Parque Fundidora", y se usa "Lerdo de Tejada" en lugar de "Lerdo de Tejeda".
-- **Horarios y tiempos de transbordo:** estimados por el grupo, sin fuente oficial. Ver la documentación.
+- **Horarios:** tablas de horarios por línea de [metromonterrey.com](https://metromonterrey.com/horario-metro-monterrey/), un sitio informativo independiente (no oficial de Metrorrey), que las presenta como una referencia orientativa de 2022.
+- **Tiempos de transbordo:** estimados por el grupo.
