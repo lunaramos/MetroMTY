@@ -147,7 +147,6 @@ async function buscarRuta() {
     const origen = document.getElementById('estacion-origen').value;
     const destino = document.getElementById('estacion-destino').value;
     const hora = document.getElementById('hora-h').value + ':' + document.getElementById('hora-m').value;
-    const penalizacion = 0;//Luego puede que se pueda borrar
     const aviso = document.getElementById('aviso');
 
     if (!origen || !destino) return avisar('Elige la estación de origen y la de destino.');
@@ -156,7 +155,7 @@ async function buscarRuta() {
 
     marcarSeleccion();
     try {
-        const respuesta = await fetch('/ruta?' + new URLSearchParams({ origen, destino, hora, penalizacion }));
+        const respuesta = await fetch('/ruta?' + new URLSearchParams({ origen, destino, hora }));
         const datos = await respuesta.json();
         if (!respuesta.ok) {
             limpiarRuta();

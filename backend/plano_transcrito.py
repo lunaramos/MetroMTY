@@ -1,15 +1,24 @@
-"""
-Plantilla para que una persona del grupo transcriba a mano el plano de la práctica.
+# Archivo plano_transcrito
+# Grupo 204:
+# Alicia Guerrero Rodríguez,
+# Nadia Roldán Valtueña,
+# Jose Luis Aguilera Hurtado,
+# Pablo Buisán Asensio,
+# Santiago García de Soria Herranz,
+# Luna Ramos Mendoza
 
-1. Con el plano delante, sin mirar comprobar_red.py ni los CSV, escribe cada estación
-   en su posición, en el orden de cada línea.
-2. Usa los nombres completos: "Col." es "Colonia" y "Gral." es "General".
-   La estación de transbordo L2-L3 se escribe "General I. Zaragoza".
-3. Ejecuta: python plano_transcrito.py
-4. Si alguna posición no coincide, compárala con el plano para ver dónde está el error.
-"""
+# Transcripción a mano del plano de la práctica para comprobar los datos de OpenStreetMap
+# Cómo se hace:
+#   1. Con el plano delante, sin mirar comprobar_red.py ni los CSV, se escribe cada estación
+#      en su posición, en el orden de cada línea
+#   2. Se usan los nombres completos: "Col." es "Colonia" y "Gral." es "General"
+#      La estación de transbordo L2-L3 se escribe "General I. Zaragoza"
+#   3. Se ejecuta: python plano_transcrito.py
+#   4. Si alguna posición no coincide, se mira en el plano dónde está el error
+
 from red import cargar_red
 
+# Estaciones de cada línea en el orden del plano (el número es la posición)
 PLANO = {
     # Línea 1 (amarillo): de Talleres a Exposición
     "L1": [
@@ -64,12 +73,16 @@ PLANO = {
 }
 
 
+# Funcion principal: compara la transcripción con los datos de estaciones.csv
+# Devuelve 0 si todo coincide y 1 si hay diferencias o faltan estaciones
 def main():
+    # Comprobamos primero que no quede ninguna estación sin escribir
     pendientes = sum(nombre.strip() == "" for lista in PLANO.values() for nombre in lista)
     if pendientes:
         print(f"Faltan {pendientes} de {sum(len(l) for l in PLANO.values())} estaciones por transcribir")
         return 1
 
+    # Comparamos posición por posición cada línea con los datos
     andenes = cargar_red()["andenes"]
     errores = 0
     for linea, transcritas in PLANO.items():
