@@ -51,7 +51,7 @@ button, select, input { font: inherit; color: inherit; }
     margin-right: 6px;
 }
 
-.nombre-app img { width: 30px; height: 30px; }
+.nombre-app img { width: 75px; height: 50px; }
 
 .trayecto {
     display: flex;
