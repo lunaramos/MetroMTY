@@ -45,7 +45,7 @@ button, select, input { font: inherit; color: inherit; }
     align-items: center;
     gap: 8px;
     font-weight: 700;
-    font-size: 1.15rem;
+    font-size: 1.5rem;
     color: var(--tinta);
     text-decoration: none;
     margin-right: 6px;
@@ -227,7 +227,6 @@ button, select, input { font: inherit; color: inherit; }
 .paso b { display: block; }
 .paso small { color: var(--tinta-suave); }
 
-.paso-tren { border-left: 6px solid var(--color); flex: 1 1 260px; }
 .paso-transbordo, .paso-espera { background: transparent; border: 1.5px dashed var(--raya); flex: 0 1 auto; }
 
 .paso-linea {
