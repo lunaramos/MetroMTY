@@ -20,7 +20,7 @@ def leer_csv(nombre):
         return list(csv.DictReader(f))
 
 # funcion que pasa una hora "hh:mm" a minutos
-# el recuento de minutos se reinicia a las 03:00    cambiamos hora???????
+# el recuento de minutos se reinicia a las 03:00  
 def hora_a_minutos(hora):
     horas = hora.split(":") 
     h = int(horas[0])
