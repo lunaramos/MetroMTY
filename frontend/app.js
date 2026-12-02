@@ -1,10 +1,10 @@
-// Tamaño en píxeles de una unidad de la cuadrícula del plano (ver plano.js)
+//Tamaño en píxeles de una unidad de la cuadrícula del plano (la cuadrícula se usa para plano.js)
 const UNIDAD = 46;
 const SVG = 'http://www.w3.org/2000/svg';
 
-let lineas = [];                 // líneas con su color y estaciones en orden
-const elementosEstacion = {};    // nombre de estación -> grupo <g> del plano
-
+let lineas = [];                 //líneas con su color y estaciones en orden
+const elementosEstacion = {};    //nombre de estación -> grupo <g> del plano
+//Aquí se empieza a ejecutar nada más cargarse el árbol de objetos
 document.addEventListener('DOMContentLoaded', async () => {
     prepararHora();
     await Promise.all([cargarLineas(), cargarEstaciones()]);
@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     prepararEventos();
 });
 
-// ---------- Carga de datos ----------
+//Cargamos las líneas
 
 async function cargarLineas() {
     lineas = (await (await fetch('/lineas')).json()).lineas;
@@ -21,7 +21,7 @@ async function cargarLineas() {
         <span><i style="background:#${l.color}"></i>Línea ${l.nombre}</span>
     `).join('') + '<span><i class="leyenda-transbordo"></i>Transbordo</span>';
 }
-
+//Cargamos las estaciones
 async function cargarEstaciones() {
     const { estaciones } = await (await fetch('/estaciones')).json();
     const opciones = estaciones.map(e => `<option value="${escapar(e.nombre)}">${escapar(e.nombre)}</option>`).join('');
@@ -29,7 +29,7 @@ async function cargarEstaciones() {
     document.getElementById('estacion-destino').innerHTML = '<option value="">Destino</option>' + opciones;
 }
 
-// ---------- Plano esquemático ----------
+//Funciones para dibujar el plano
 
 function crear(etiqueta, atributos = {}, padre = null) {
     const elemento = document.createElementNS(SVG, etiqueta);
@@ -83,12 +83,12 @@ function dibujarPlano() {
         texto.textContent = nombre;
         crear('title', {}, grupo).textContent = `${nombre} · Línea ${lineasDe[nombre].map(l => l.nombre).join(' y ')}`;
 
-        grupo.addEventListener('click', () => pulsarEstacion(nombre));
+        grupo.addEventListener('click', () => pulsarEstacion(nombre)); //Aquí establecemos que se pueda pulsar directamente en el mapa para seleccionar una estación
         elementosEstacion[nombre] = grupo;
     });
 }
 
-// Primera pulsación: origen. Segunda: destino y búsqueda. Tercera: empieza otra vez.
+//Primera pulsación: origen. Segunda: destino y búsqueda. Tercera: empieza otra vez.
 function pulsarEstacion(nombre) {
     const origen = document.getElementById('estacion-origen');
     const destino = document.getElementById('estacion-destino');
@@ -102,7 +102,7 @@ function pulsarEstacion(nombre) {
     }
     marcarSeleccion();
 }
-
+//Se marca en el mapa la estación elegida
 function marcarSeleccion() {
     const origen = document.getElementById('estacion-origen').value;
     const destino = document.getElementById('estacion-destino').value;
@@ -115,7 +115,7 @@ function marcarSeleccion() {
         : !destino ? `Saliendo de ${origen}. Ahora pulsa la estación de llegada.` : '';
 }
 
-// ---------- Búsqueda ----------
+//Se fija la hora actual de forma predeterminada, y se añaden las listas para hacer la hora seleccionable
 
 function prepararHora() {
     const dos = n => String(n).padStart(2, '0');
@@ -129,7 +129,7 @@ function prepararHora() {
     horas.value = dos(ahora.getHours());
     minutos.value = dos(Math.floor(ahora.getMinutes() / 5) * 5);
 }
-
+// Se establecen la mayoría de interacciones posibles del usuario con la web
 function prepararEventos() {
     document.getElementById('hora-h').addEventListener('change', buscarSiCompleto);
     document.getElementById('hora-m').addEventListener('change', buscarSiCompleto);
@@ -142,7 +142,7 @@ function prepararEventos() {
         if (o.value && d.value) buscarRuta();
     });
 }
-
+// Función más importante. Envía origen y destino y el backend le devuelve la mejor ruta. 
 async function buscarRuta() {
     const origen = document.getElementById('estacion-origen').value;
     const destino = document.getElementById('estacion-destino').value;
@@ -174,7 +174,7 @@ function buscarSiCompleto() {
     const destino = document.getElementById('estacion-destino').value;
     if (origen && destino) buscarRuta();
 }
-
+// Para mensajes que aparecen en pantalla
 function avisar(mensaje) {
     const aviso = document.getElementById('aviso');
     aviso.textContent = mensaje;
@@ -182,15 +182,15 @@ function avisar(mensaje) {
     setTimeout(() => aviso.classList.remove('es-error'), 2500);
 }
 
-// ---------- Resultado ----------
-
+//Resultado
+//Se elimina ruta anterior y se esconde la sección inferior
 function limpiarRuta() {
     document.getElementById('capa-ruta').replaceChildren();
     document.getElementById('plano').classList.remove('con-ruta');
     Object.values(elementosEstacion).forEach(g => g.classList.remove('en-ruta'));
     document.getElementById('resultado').hidden = true;
 }
-
+//Se muestra ruta en el mapa y sección inferior
 function mostrarRuta(datos) {
     limpiarRuta();
     const capa = document.getElementById('capa-ruta');
@@ -220,7 +220,7 @@ function mostrarRuta(datos) {
     mostrarLineaTemporal(datos);
     document.getElementById('resultado').hidden = false;
 }
-
+//Rellena la sección inferior con información
 function mostrarLineaTemporal(datos) {
     document.getElementById('r-salida').textContent = datos.hora_salida;
     document.getElementById('r-llegada').textContent = datos.hora_llegada;
@@ -260,7 +260,7 @@ function mostrarLineaTemporal(datos) {
     });
     document.getElementById('linea-temporal').innerHTML = pasos.join('');
 }
-
+// Sirve para insertar texto de forma segura
 function escapar(texto) {
     const div = document.createElement('div');
     div.textContent = texto;
