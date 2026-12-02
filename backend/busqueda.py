@@ -7,73 +7,63 @@
 # Santiago García de Soria Herranz,
 # Luna Ramos Mendoza
 
-# Algoritmo A* para buscar el trayecto más rápido entre dos estaciones a una hora de salida
-# Cada nodo del grafo es un andén (una estación en una línea concreta)
-# g(n): minutos que han pasado desde la hora de salida hasta llegar al andén n
-#       (espera en el andén hasta el próximo tren + viaje en tren + transbordos a pie)
-# h(n): distancia en línea recta hasta el destino dividida entre la velocidad máxima de la red
-#       nunca se pasa del tiempo real (ningún tren va más rápido y la vía nunca es más corta
-#       que la línea recta), así que es admisible y A* encuentra siempre el óptimo
+# Búsqueda con el algoritmo del A* del trayecto óptimo entre dos estaciones, a partir de una hora de salida.
+# Un estado es una dupla andén, transbordos hechos. Su coste (g(n)) se refiere a los minutos desde la
+# salida (espera en el andén, viaje en tren y transbordos a pie) más una penalización opcional
+# por cada transbordo, que el usuario puede elegir para evitar transbordos.
+# La heurística (h(n)) es la distancia recta hasta la estación de destino entre la velocidad más alta de cualquier tramo. 
+# Lo hacemos así porque se consideran los tramos siempre rectos.
+# Para un mismo número de transbordos, la red es FIFO (salir más tarde de un andén nunca hace
+# llegar antes al siguiente), por lo que basta con quedarse con la llegada más temprana a cada
+# estado. Por eso el número de transbordos forma parte del estado: con penalización, llegar
+# antes con más transbordos no siempre es mejor que llegar después con menos.
 
 import heapq
 import math
-
 from red import minutos_a_hora, proximo_tren
+from generar_datos import dist_real
 
-
-# Funcion que calcula la distancia en metros entre dos andenes a partir de sus coordenadas
-# Usamos la fórmula de haversine porque la Tierra es una esfera (no vale la distancia euclídea)
-# Argumentos entrada: a, b (andenes con "lat" y "lon")
+# distancia real entre dos puntos (con latitud y longitud) con la fórmula de Haversine
 def distancia_metros(a, b):
-    radio = 6371000
-    lat1, lat2 = math.radians(a["lat"]), math.radians(b["lat"])
-    dlat, dlon = lat2 - lat1, math.radians(b["lon"] - a["lon"])
-    x = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-    return 2 * radio * math.asin(math.sqrt(x))
+    return dist_real(a["lat"], a["lon"], b["lat"], b["lon"])
 
-
-# Funcion que devuelve la velocidad (metros por minuto) del tramo más rápido de toda la red
-# Recorre todas las aristas de vía y, para cada tren, divide los metros del tramo entre lo que tarda
+# Funcion que devuelve la velocidad en metros por minuto del tramo más rápido de toda la red.
 # La usamos en la heurística: así h nunca puede ser mayor que el tiempo real
 def velocidad_maxima(red):
     return max(arista["metros"] / (llegada - salida)
-               for aristas in red["grafo"].values()
-               for arista in aristas if arista["tipo"] == "via"
-               for salida, llegada in arista["trenes"])
+                for aristas in red["grafo"].values()
+                    for arista in aristas if arista["tipo"] == "via"
+                        for salida, llegada in arista["trenes"])
 
-
-# Funcion heurística h(n): minutos mínimos que faltan para llegar al destino desde un andén
+# Funcion heurística h(n): minutos mínimos que faltan para llegar al destino desde un andén.
 # Si la estación de destino tiene varios andenes (es de transbordo), cogemos el más cercano
-# Argumentos entrada: red, anden (id del andén actual), destinos (andenes de la estación destino),
-#                     velocidad (velocidad máxima de la red en metros por minuto)
+# Recibe por parámetros la red, el andén (id del andén actual), los destinos (andenes de la estación destino)
+# y la velocidad (velocidad máxima de la red en metros por minuto)
 def heuristica(red, anden, destinos, velocidad):
     return min(distancia_metros(red["andenes"][anden], red["andenes"][d]) for d in destinos) / velocidad
 
-
-# Funcion principal: algoritmo A*
-# Argumentos entrada: red (de cargar_red()), estacion_origen, estacion_destino (nombres),
-#                     minuto_inicio (hora de salida en minutos, con hora_a_minutos)
-#                     usar_heuristica: si es False, h = 0 y el algoritmo es Dijkstra (lo usamos para comprobar)
-# Devuelve diccionario con la hora de llegada, los tramos del viaje y la traza (nodos que se van expandiendo)
+# Función principal que emplea el  algoritmo A*
+# Recibe como parámetros la red proveniente de cargar_red, la estacion de origen, la estacion de destino, , minuto_inicio y
+# usar_heuristica. Si esta última es false, h = 0 y el algoritmo es Dijkstra (lo usamos para comprobar)
+# Devuelve un diccionario con la hora de llegada, los tramos del viaje y los nodos que se han ido expandiendo
 # Devuelve None si a esa hora ya no quedan trenes para hacer el trayecto
 def buscar_ruta(red, estacion_origen, estacion_destino, minuto_inicio, *, usar_heuristica=True):
     origenes = red["estaciones"][estacion_origen]
     destinos = set(red["estaciones"][estacion_destino])
 
-    # La velocidad máxima solo se calcula la primera vez y se guarda en la red
+    # La velocidad máxima se calcula la primera vez y ya se guarda en la red
     if "velocidad_maxima" not in red:
         red["velocidad_maxima"] = velocidad_maxima(red)
     velocidad = red["velocidad_maxima"]
 
-    # Calculamos h de todos los andenes al principio, así no hay que repetir la cuenta
+    # Calculamos h de todos los andenes al principio para evitar repetirlo
     valores_h = {anden: heuristica(red, anden, destinos, velocidad) if usar_heuristica else 0
                  for anden in red["andenes"]}
 
-    # llegada: para cada andén, el minuto más temprano al que sabemos llegar
-    # direccionador: para cada andén, desde dónde hemos llegado (para reconstruir el camino al final)
-    #                guarda (andén anterior, arista usada, minuto de salida, minuto de llegada)
-    # cerrados: lista cerrada, andenes ya expandidos
-    # abiertos: lista abierta, ordenada por f con heapq; cada elemento es (f, minuto de llegada, andén)
+    # llegada: el mejor tiempo que hemos encontrado hasta el momento para llegar a cada uno de los andenes
+    # direccionador: guarda de qué andén venimos, por qué arista y sus tiempos para cada andénp
+    # cerrados: lista de los andenes ya expandidos
+    # abiertos: lista de los andenes descubiertos pero no expandidos
     llegada = {}
     direccionador = {}
     cerrados = set()
@@ -128,11 +118,10 @@ def buscar_ruta(red, estacion_origen, estacion_destino, minuto_inicio, *, usar_h
     # Paso 5: si abiertos se queda vacía, no hay forma de llegar
     return None
 
-
-# Funcion que reconstruye el camino desde el destino hasta el origen siguiendo los direccionadores
-# Después junta los pasos en tramos: un tramo por cada tren que se coge y uno por cada transbordo
-# Argumentos entrada: red, direccionador (de buscar_ruta), final (andén al que hemos llegado), minuto_inicio
-# Devuelve lista de tramos con las paradas, las horas y la espera antes de cada tren
+# La función reconstruye el camino desde el destino hsta el origen siguiendo los direccionadores y
+# junta los pasos en tramos. Es un tramo por cada tren que se coge y uno por cada transbordo.
+# La función recibe como parámetros la red, el direccionador proveniente de buscar_ruta, el final (andén al que hemos llegado) y minuto_inicio
+# Devuelve la lista de los tramos con las paradas, las horas y la espera antes de cada tren
 def reconstruir(red, direccionador, final, minuto_inicio):
     # Bucle 1: vamos hacia atrás desde el destino y luego le damos la vuelta a la lista
     pasos = []
